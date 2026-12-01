@@ -46,7 +46,7 @@ src/
 
 ## Game design (current)
 
-- **Egg:** tap 5 times to hatch. The variant and color are chosen when the egg is made, and the egg's spots show the color.
+- **Egg:** tap 5 times to hatch. The variant and color are chosen when the egg is made, and the egg's spots show the color. Cracks grow with each tap: an irregular seam spreads out from the middle of the lower egg, a second crack climbs from it to the top, and a few lighter hairlines branch off. On hatching the top breaks along those cracks into two pieces that fly off to either side, leaving a short jagged bottom shell the baby peeks out of (eyes just over the rim).
 - **Slimes:** Mochi (short and wide), Drop (teardrop), Bun (round, with a sprout). Each has its own adult face (also used at 0.8 spacing for the child) and a baby face.
 - **Colors:** moss, mint, lime, teal, sage, plum, rose, lilac.
 - **Life stages:** baby (0.5 scale) until 60 min old, child (0.8) until 24 h, then adult. Growing up flickers between the old and new sizes.
