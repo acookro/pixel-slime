@@ -110,7 +110,7 @@ function withScene(target: HTMLCanvasElement, overrides: SceneOverrides, draw: (
   const saved = { ctx, state, pet: { ...pet } };
   setCtx(target.getContext('2d')!);
   setState({ ...state, leftovers: [], poops: [], ...overrides.state });
-  Object.assign(pet, { x: 32, sx: 1, sy: 1, lean: 0, y: 0, mood: null, mouth: null, action: null }, overrides.pet);
+  Object.assign(pet, { x: 32, sx: 1, sy: 1, lean: 0, y: 0, mood: null, mouth: null, action: null, blinking: false }, overrides.pet);
   ctx.clearRect(0, 0, GRID, GRID);
   try { draw(); } finally {
     setCtx(saved.ctx);
@@ -160,6 +160,11 @@ function buildGallery() {
       addTile(row, stage + ' · walking',
         { state: { variant: vk, color, stage }, pet: { mood: 'happy', sx: 1.2, sy: 0.84, lean: 2 * stageInfo(stage).scale } },
         () => drawPet(stage));
+      if (stage === 'adult') {
+        // (Bun's happy ^ ^ eyes are already closed, so show its blink on the sad face)
+        addTile(row, stage + ' · blink', { state: { variant: vk, color, stage }, pet: { mood: vk === 'bun' ? 'sad' : 'happy', blinking: true } },
+          () => drawPet(stage));
+      }
     }
   }
 
@@ -220,7 +225,7 @@ function buildGallery() {
     for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
       const scale = stageInfo(stage).scale;
       addTile(row, v.name + ' ' + stage + ' · asleep',
-        { state: { variant: vk, color, stage }, pet: { mood: 'sleepy', sx: SLEEP_SHAPE.sx, sy: SLEEP_SHAPE.sy } },
+        { state: { variant: vk, color, stage }, pet: { mood: 'sleepy', blinking: true, sx: SLEEP_SHAPE.sx, sy: SLEEP_SHAPE.sy } },
         () => {
           drawPet(stage);
           drawDim(1);

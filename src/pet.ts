@@ -43,13 +43,15 @@ export type Action =
 // Pooping: how squashed it gets while straining, and when the poop comes out
 export const SQUAT = { sx: 1.12, sy: 0.84 };
 const STRAIN_START = 200, POP_AT = 1100, RELIEF_MS = 500;
+const BLINK_MS = 130;   // how long a blink keeps its eyes shut
 
 // sx / sy: stretch factors. lean: how far the top tilts toward travel.
 // y: how high it is off the ground (for hops). action: what it's busy doing.
 // mood: a temporary face that overrides its real mood. mouth: eating mouth.
 // sleeping: lying asleep on screen (it lags state.asleep by the doze and
 // wake animations). nextZ: when the next Z floats up. grumpyUntil: shows a
-// sad face until then, after a grumpy wake-up.
+// sad face until then, after a grumpy wake-up. blinkAt / blinking: when
+// the next blink starts, and whether its eyes are shut for one right now.
 export interface Pet {
   x: number; targetX: number; nextMoveAt: number;
   sx: number; sy: number; lean: number; y: number;
@@ -59,11 +61,13 @@ export interface Pet {
   sleeping: boolean;
   nextZ: number;
   grumpyUntil: number;
+  blinkAt: number;
+  blinking: boolean;
 }
 export const pet: Pet = {
   x: 32, targetX: 32, nextMoveAt: 0, sx: 1, sy: 1, lean: 0, y: 0,
   action: null, mood: null, mouth: null,
-  sleeping: false, nextZ: 0, grumpyUntil: 0
+  sleeping: false, nextZ: 0, grumpyUntil: 0, blinkAt: 0, blinking: false
 };
 
 // Put the pet back in the middle, doing nothing (for a new egg)
@@ -317,6 +321,9 @@ export function updatePet(time: number, dt: number) {
   const margin = wanderMargin(v, scale);
   // A grumpy face lingers for a while after a bad wake-up
   pet.mood = time < pet.grumpyUntil ? 'sad' : null;
+  // Blinks every few seconds (only adult faces have closed eyes for it)
+  if (time >= pet.blinkAt + BLINK_MS) pet.blinkAt = time + 2500 + Math.random() * 3500;
+  pet.blinking = time >= pet.blinkAt;
   pet.mouth = null;
 
   // Falling asleep or waking up: the state changes first (from the Sleep
@@ -420,11 +427,11 @@ export function drawPet(stageKey: StageKey) {
   if (look.glint === 'below' && g) px(g[1] + 2, g[0], C.egg);
 
   // Face: placed relative to this body's height and lean, so it always fits
-  const face = stageKey === 'baby' ? v.baby : v.face;
+  const face = stageKey === 'baby' ? v.baby : stageKey === 'adult' ? v.adult ?? v.face : v.face;
   const eyeY = top + Math.round(h * (face.eyeAt ?? v.eyeAt));
   const eyeT = (eyeY - top) / h;
   const faceCx = cx + Math.round(pet.lean * (1 - eyeT));
   const mood = pet.mood || currentMood();
   const gapScale = stageKey === 'child' ? 0.8 : 1;
-  drawFace(face, gapScale, faceCx, eyeY, mood, pet.mouth);
+  drawFace(face, gapScale, faceCx, eyeY, mood, pet.mouth, pet.blinking);
 }

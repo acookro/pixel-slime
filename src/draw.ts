@@ -120,14 +120,26 @@ export function groundShadow(x: number, w: number) {
 // Draw a face from a spec. Eyes are placed by "gap": the distance from the
 // centre to the inner edge of each eye. gapScale shrinks the face for a child.
 // mouthMode: null for the normal mood mouth, or 'open' / 'shut' while eating
+// blinking: show the face's closed eyes instead (if it has them, and the
+// eyes aren't closed already). Also used for sleeping eyes.
 export function drawFace(spec: FaceSpec, gapScale: number, cx: number, eyeY: number,
-                         mood: Mood, mouthMode: Mouth | null = null) {
-  const eye = spec.eyes[mood];
+                         mood: Mood, mouthMode: Mouth | null = null, blinking = false) {
+  const open = spec.eyes[mood];
+  const eye = blinking && spec.blink && !open.noBlink ? spec.blink : open;
   const ew = eye.s[0].length;
   const eg = Math.round(eye.gap * gapScale);
   const ey = eyeY + (eye.dy || 0);
   sprite(eye.s, cx - eg - ew + 1, ey);
   sprite(eye.s, cx + eg, ey);
+
+  // Eyebrows (left as drawn, right mirrored)
+  const brow = spec.brows?.[mood];
+  if (brow) {
+    const w = brow.s[0].length;
+    const g = Math.round(brow.gap * gapScale);
+    sprite(brow.s, cx - g - w + 1, eyeY + brow.dy);
+    sprite(brow.s.map(r => [...r].reverse().join('')), cx + g, eyeY + brow.dy);
+  }
 
   const b = spec.blush;
   const bw = b.s[0].length;

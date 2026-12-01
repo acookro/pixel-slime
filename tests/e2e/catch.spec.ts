@@ -36,8 +36,10 @@ async function playCatch(game: Game, variant: Variant, stage: Stage, mode: 'perf
       if (mode === 'still') continue;
       const d = screen.getContext('2d')!.getImageData(0, 0, 64, 64).data;
       const pet = find(d, ['#a58fb0'], 30, 51);
-      const star = find(d, ['#d9c45e'], 8, 51);
-      const pebble = find(d, ['#7f836c', '#b0b39a'], 8, 51);
+      // Items are looked for from the very top (the score markers use none of
+      // their colours), so the bot sees them as soon as a player would
+      const star = find(d, ['#d9c45e'], 0, 51);
+      const pebble = find(d, ['#7f836c', '#b0b39a'], 0, 51);
       if (!pet) continue;
       // Go under the stars and away from the pebbles (or the other way round)
       const want = mode === 'perfect' ? star : pebble;

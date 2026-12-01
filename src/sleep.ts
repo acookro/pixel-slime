@@ -48,6 +48,7 @@ export function updateDoze(a: DozeAction, time: number, scale: number) {
     pet.sx += (1.04 - pet.sx) * 0.1;
     return true;
   }
+  pet.blinking = true;   // eyes closed as it lies down (adults have half-lids when just sleepy)
   const f = a.passedOut ? t - DIZZY_MS : t;
   pet.lean += (0 - pet.lean) * 0.4;
   // Flopping squashes it past flat for a moment; lying down is gentle
@@ -66,6 +67,7 @@ export function updateDoze(a: DozeAction, time: number, scale: number) {
 // Asleep: lies flat, breathing slowly, with Z's floating up
 export function updateSleeping(time: number, dt: number, v: Variant, scale: number) {
   pet.mood = 'sleepy';
+  pet.blinking = true;   // eyes closed
   pet.targetX = pet.x;
   const breath = Math.sin(time / 900) * 0.04;
   const k = 1 - Math.exp(-dt / 200);
