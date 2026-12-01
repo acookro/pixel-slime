@@ -1,6 +1,6 @@
 import {
-  params, SPEED, DECAY_PER_MIN, STAGES, MESS_UNHAPPY_PER_MIN,
-  type StageKey
+  params, SPEED, STAGES, MESS_UNHAPPY_PER_MIN,
+  type StageKey, type StatKey
 } from './config.ts';
 import { COLORS, type ColorKey } from './palette.ts';
 import { VARIANTS, type Mood, type VariantKey } from './slimes.ts';
@@ -10,7 +10,8 @@ import { clamp, pickKey, isKey } from './util.ts';
 
 const KEY = 'pixel-slime-v5';
 
-export type StatKey = keyof typeof DECAY_PER_MIN;
+export type { StatKey };
+const STATS: StatKey[] = ['hunger', 'happy', 'energy'];
 export interface Leftover { food: FoodKey; x: number; at: number }
 export interface Poop { x: number; at: number; size: StageKey }
 
@@ -80,17 +81,31 @@ export function initState() {
 
 export const stageInfo = (key: StageKey) => STAGES.find(s => s.key === key)!;
 export const minutesSince = (t: number) => (Date.now() - t) * SPEED / 60000;
-const ageMinutes = () => minutesSince(state.bornAt!);
+const ageAt = (time: number) => (time - state.bornAt!) * SPEED / 60000;
+const ageMinutes = () => ageAt(Date.now());
 const stageForAge = (min: number) => STAGES.find(s => min < s.until)!.key;
+
+// How much each stat drops between two ages (in minutes). Each life stage
+// has its own rates, so time spent in each stage is counted separately
+// (this matters when it grew up while the page was closed).
+function decayBetween(fromAge: number, toAge: number): Record<StatKey, number> {
+  const drop = { hunger: 0, happy: 0, energy: 0 };
+  let start = 0;
+  for (const s of STAGES) {
+    const minutes = Math.max(0, Math.min(toAge, s.until) - Math.max(fromAge, start));
+    for (const stat of STATS) drop[stat] += s.decay[stat] * minutes;
+    start = s.until;
+  }
+  return drop;
+}
 
 // Make the pet "live" while the page was closed, and grow it when it's time
 export function applyElapsedTime() {
   const now = Date.now();
   if (state.phase === 'pet') {
     const minutes = (now - state.lastSeen) * SPEED / 60000;
-    for (const stat of Object.keys(DECAY_PER_MIN) as StatKey[]) {
-      state[stat] = clamp(state[stat] - DECAY_PER_MIN[stat] * minutes);
-    }
+    const drop = decayBetween(ageAt(state.lastSeen), ageAt(now));
+    for (const stat of STATS) state[stat] = clamp(state[stat] - drop[stat]);
     // Living in a mess makes it unhappy faster
     state.happy = clamp(state.happy - MESS_UNHAPPY_PER_MIN * messCount() * minutes);
 

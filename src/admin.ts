@@ -187,7 +187,7 @@ function buildGallery() {
   for (const [label, poops, leftovers] of scenes) {
     const scene: Partial<State> = { variant: vk, color, stage: 'adult', poops: poops.map(p => ({ ...p, at: 0, size: 'adult' as const })), leftovers,
                                     hunger: 100, happy: 100, energy: 100 };
-    const tidy = clamp(100 - TIDY_PER_POOP * poops.length - TIDY_PER_SPOILED * leftovers.filter(isSpoiled).length);
+    const tidy = clamp(100 - TIDY_PER_POOP.adult * poops.length - TIDY_PER_SPOILED * leftovers.filter(isSpoiled).length);
     addTile(row, label + ' · tidy ' + tidy + '%', { state: scene }, () => {
       drawPet('adult');
       drawMesses(performance.now());

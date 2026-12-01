@@ -275,7 +275,7 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
   }
   // Finished: apply the food's effects and celebrate
   const f = FOODS[a.food];
-  state.hunger = clamp(state.hunger + f.hunger);
+  state.hunger = clamp(state.hunger + f.hunger * stageInfo(state.stage).foodFill);
   state.happy = clamp(state.happy + f.happy);
   const [lo, hi] = POOP_MIN;
   state.digest.push(Date.now() + (lo + Math.random() * (hi - lo)) * 60000 / SPEED);

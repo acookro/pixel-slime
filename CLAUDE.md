@@ -49,10 +49,10 @@ src/
 - **Slimes:** Mochi (short and wide), Drop (teardrop), Bun (round, with a sprout). Each has its own adult face (also used at 0.8 spacing for the child) and a baby face.
 - **Colors:** moss, mint, lime, teal, sage, plum, rose, lilac.
 - **Life stages:** baby (0.6 scale) until 60 min old, child (0.8) until 24 h, then adult. Growing up flickers between the old and new sizes.
-- **Stats** (0–100, higher is better): hunger, happy, energy. They decay per minute: 1.5 / 1.0 / 0.8. The pet hatches hungry (hunger 20).
-- **Tidy** isn't stored. It's worked out from what's on screen: 100 − 22 per poop − 25 per spoiled food.
+- **Stats** (0–100, higher is better): hunger, happy, energy. They decay per minute at rates that depend on the life stage (hunger / happy / energy): baby 3.0 / 1.5 / 0.8, child 2.0 / 1.2 / 0.8, adult 1.5 / 1.0 / 0.8. Time away is split at birthdays, so each stage's share uses its own rates. The pet hatches hungry (hunger 20).
+- **Tidy** isn't stored. It's worked out from what's on screen: 100 − 25 per spoiled food − a cost per poop by its size (baby 10, child 16, adult 22).
 - **Mood:** sleepy if energy < 30, sad if tidy < 50, happy if happy ≥ 50 and hunger ≥ 30, otherwise sad.
-- **Feed:** Berry (+30 hunger, +5 happy) or Cookie (+12 / +12). The food drops, the slime walks over and takes three chomps (mouth open, shut, chew), then hops and hearts float up. Play is the bigger happiness source (+20).
+- **Feed:** Berry (+30 hunger, +5 happy) or Cookie (+12 / +12). Food fills hunger more for younger slimes: ×1.5 for a baby, ×1.2 for a child. The food drops, the slime walks over and takes three chomps (mouth open, shut, chew), then hops and hearts float up. Play is the bigger happiness source (+20).
 - **Full** (hunger ≥ 90): the food still drops, the slime shakes its head, and the food stays as a leftover. It eats leftovers on its own when hunger < 60. Leftovers spoil after 45 min.
 - **Poop:** due 20–40 min after each meal (at most 6 messes on screen). When one is due and the slime is free, it walks to a spot with room if needed, squats and strains (sleepy face), the poop plops out right beside it, and it scoots away. Poop comes in three sizes, matching the life stage when it was made (a baby's poop stays small after it grows). Poops that came due while the page was closed appear at random spots on load. Each mess item makes happiness drop faster.
 - **Clean:** a wave sweeps right to left and removes everything it passes.

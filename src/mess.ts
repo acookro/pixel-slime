@@ -42,7 +42,8 @@ export const poopWidth = (size: StageKey) => POOPS[size][0].length;
 // Tidy isn't stored: it's worked out from what's on screen
 export function tidiness() {
   const spoiled = state.leftovers.filter(isSpoiled).length;
-  return clamp(100 - TIDY_PER_POOP * state.poops.length - TIDY_PER_SPOILED * spoiled);
+  const poops = state.poops.reduce((sum, p) => sum + TIDY_PER_POOP[p.size], 0);
+  return clamp(100 - poops - TIDY_PER_SPOILED * spoiled);
 }
 export function messCount() {
   return state.poops.length + state.leftovers.filter(isSpoiled).length;

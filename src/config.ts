@@ -18,17 +18,26 @@ export const TAPS_TO_HATCH = 5;
 // Newborns come out hungry
 export const HATCH_STATS = { hunger: 20, happy: 70, energy: 80 };
 
-// ---- Stats -----------------------------------------------------------------
-// How much each stat drops per minute
-export const DECAY_PER_MIN = { hunger: 1.5, happy: 1.0, energy: 0.8 };
-
-// Life stages. "until" is the age in minutes when the next stage starts.
+// ---- Stats and life stages ---------------------------------------------------
+export type StatKey = 'hunger' | 'happy' | 'energy';
 export type StageKey = 'baby' | 'child' | 'adult';
-export interface Stage { key: StageKey; name: string; scale: number; until: number }
+export interface Stage {
+  key: StageKey;
+  name: string;
+  scale: number;                       // drawing size
+  until: number;                       // age in minutes when the next stage starts
+  decay: Record<StatKey, number>;      // how much each stat drops per minute
+  foodFill: number;                    // multiplies how much hunger food fills
+}
+
+// Younger slimes get hungry and bored faster, but food fills them up more
 export const STAGES: Stage[] = [
-  { key: 'baby',  name: 'Baby',  scale: 0.6, until: 60 },
-  { key: 'child', name: 'Child', scale: 0.8, until: 60 * 24 },
-  { key: 'adult', name: 'Adult', scale: 1.0, until: Infinity }
+  { key: 'baby',  name: 'Baby',  scale: 0.6, until: 60,
+    decay: { hunger: 3.0, happy: 1.5, energy: 0.8 }, foodFill: 1.5 },
+  { key: 'child', name: 'Child', scale: 0.8, until: 60 * 24,
+    decay: { hunger: 2.0, happy: 1.2, energy: 0.8 }, foodFill: 1.2 },
+  { key: 'adult', name: 'Adult', scale: 1.0, until: Infinity,
+    decay: { hunger: 1.5, happy: 1.0, energy: 0.8 }, foodFill: 1.0 }
 ];
 
 // Simple actions (placeholders until Sleep and Play get real mechanics)
@@ -44,6 +53,8 @@ export const SPOIL_MIN = 45;         // leftover food spoils after this many min
 // ---- Mess ------------------------------------------------------------------
 export const POOP_MIN = [20, 40];    // a poop shows up this many minutes after a meal
 export const MAX_MESS = 6;           // no more poops once there's this much on screen
-export const TIDY_PER_POOP = 22;     // tidy = 100 - these per mess item
+// tidy = 100 - these per mess item. Poop costs depend on the poop's size
+// (the life stage it was made at), so a small baby poop costs less.
+export const TIDY_PER_POOP: Record<StageKey, number> = { baby: 10, child: 16, adult: 22 };
 export const TIDY_PER_SPOILED = 25;
 export const MESS_UNHAPPY_PER_MIN = 0.4;  // extra happiness lost per mess item
