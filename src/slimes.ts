@@ -2,7 +2,7 @@
 // baby face, a child face, and a more expressive adult face (eyebrows,
 // extra sparkle, blinking).
 import type { StageKey } from './config.ts';
-import { sprite, type Sprite } from './draw.ts';
+import { sprite, type Sprite, type Rows } from './draw.ts';
 
 export type Mood = 'happy' | 'sad' | 'sleepy';
 export type Mouth = 'open' | 'shut';
@@ -34,6 +34,9 @@ export interface Variant {
   baby: FaceSpec;
   // Extra decoration drawn behind the body
   extra?: (cx: number, top: number, lean: number, stage: StageKey) => void;
+  // Extra body parts (rows), merged into the body before its outline is
+  // drawn, so they join it without a seam. top: the body's top row.
+  parts?: (cx: number, top: number, lean: number, stage: StageKey) => Rows;
 }
 
 // Baby mouths are shared by all three slimes
@@ -179,11 +182,13 @@ export const VARIANTS: Record<VariantKey, Variant> = {
       mouthDy: 3,
       eyeAt: 0.36          // higher than the adult's, so the mouth clears the bottom
     },
-    // The sprout sits on top of the head and sways with the lean
+    // The sprout sits on top of the head and sways with the lean. It grows
+    // with the slime: two tiny leaves, then a pair on a stem, then two pairs.
     extra(cx, top, lean, stage) {
       const x = cx + Math.round(lean);
       if (stage === 'baby') sprite(['m.m', '.#.'], x - 1, top - 2);
-      else sprite(['##.##', 'mm#mm', '..#..', '..#..'], x - 2, top - 4);
+      else if (stage === 'child') sprite(['##.##', 'mm#mm', '..#..', '..#..'], x - 2, top - 4);
+      else sprite(['##.##', 'mm#mm', '..#..', '##.##', 'mm#mm', '..#..', '..#..'], x - 2, top - 7);
     }
   }
 };

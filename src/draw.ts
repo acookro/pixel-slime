@@ -95,6 +95,21 @@ export function bodyRows(frac: (t: number) => number, cx: number, half: number, 
   return rows;
 }
 
+// Rows for a soft round shape made of overlapping discs, each [x, y, radius]
+// (for small extra body parts, like a tip that flops over)
+export function discRows(discs: [number, number, number][]): Rows {
+  const spans = new Map<number, [number, number]>();
+  for (const [dx, dy, r] of discs) {
+    for (let y = Math.ceil(dy - r); y <= Math.floor(dy + r); y++) {
+      const w = Math.sqrt(r * r - (y - dy) ** 2);
+      const x0 = Math.round(dx - w), x1 = Math.round(dx + w);
+      const s = spans.get(y);
+      spans.set(y, s ? [Math.min(s[0], x0), Math.max(s[1], x1)] : [x0, x1]);
+    }
+  }
+  return [...spans].map(([y, [x0, x1]]) => [y, x0, x1]);
+}
+
 // Contact shadow directly under the bottom row of a shape, so it sits on
 // the ground: a darker row right under it and a fainter, wider row below.
 export function drawShadow(rows: Rows) {
