@@ -42,7 +42,10 @@ export function setState(s: State) { state = s; }
 // Things that only matter while the page is open (never saved)
 export const session = {
   hatchStart: null as number | null,                     // set while the hatching animation plays
-  grow: null as { start: number; from: StageKey } | null, // set while the growing animation plays
+  // Set while the growing animation plays (see grow.ts). older: it grew up
+  // (not made younger by the admin tools). step: how far the celebration
+  // has got (0: not started, 1: first sparkles, 2: the new size has landed).
+  grow: null as { start: number; from: StageKey; older: boolean; step: number } | null,
   announce: { text: '', until: 0 },
   wokeGrumpy: false,      // the last wake-up was a grumpy one (for its animation)
   dim: 0                  // how dark the screen is (0 to 1), fades with sleep
@@ -136,7 +139,7 @@ export function applyElapsedTime() {
     const next = stageForAge(ageMinutes());
     if (next !== state.stage && session.hatchStart === null) {
       const older = STAGES.findIndex(s => s.key === next) > STAGES.findIndex(s => s.key === state.stage);
-      session.grow = { start: performance.now(), from: state.stage };
+      session.grow = { start: performance.now(), from: state.stage, older, step: 0 };
       state.stage = next;
       // (it only gets younger through the admin age buttons: no message)
       const name = VARIANTS[state.variant].name;
@@ -176,15 +179,6 @@ export function wakeUp(early = false) {
     : tired ? 'Five more minutes...'
     : 'Good morning!', grumpy ? 4000 : 2500);
   return grumpy;
-}
-
-// Growing: flicker between the old and new size, like the classic handhelds
-export function growingStage(now: number): StageKey {
-  const grow = session.grow;
-  if (!grow) return state.stage;
-  const t = now - grow.start;
-  if (t > 1500) { session.grow = null; return state.stage; }
-  return Math.floor(t / 150) % 2 ? state.stage : grow.from;
 }
 
 export function currentMood(): Mood {

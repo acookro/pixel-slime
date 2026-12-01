@@ -55,7 +55,9 @@ export class Game {
     await this.open(`?variant=${variant}&color=${color}&reset`);
     for (let i = 0; i < 5; i++) { await this.page.click('#screen'); await this.frames(5); }
     await this.frames(150);
-    if (AGE[stage]) { await this.jump(AGE[stage]); await this.frames(120); }
+    // Grown up by jumping the clock; then wait out the celebration (flicker,
+    // flash and happy hop, about 2.5 s)
+    if (AGE[stage]) { await this.jump(AGE[stage]); await this.frames(200); }
   }
 
   // n frames of 16 ms each

@@ -32,6 +32,7 @@ src/
   hop.ts         the "hop over" mini-game
   catch.ts       the "catch" mini-game
   sleep.ts       Sleep button, doze / pass-out / wake animations, Z's, screen dimming
+  grow.ts        growing up: the size flicker and the celebration
   ui.ts          DOM: info/mood text, buttons, meters, menu
   admin.ts       admin panel, sliders, asset gallery
 ```
@@ -53,7 +54,7 @@ src/
 - **Egg:** tap 5 times to hatch. The variant and color are chosen when the egg is made, and the egg's spots show the color. Cracks grow with each tap: an irregular seam spreads out from the middle of the lower egg, a second crack climbs from it to the top, and a few lighter hairlines branch off. On hatching the top breaks along those cracks into two pieces that fly off to either side, leaving a short jagged bottom shell the baby peeks out of (eyes just over the rim).
 - **Slimes:** Mochi (short and wide), Drop (teardrop), Bun (round, with a sprout). Each has its own adult face (also used at 0.8 spacing for the child) and a baby face.
 - **Colors:** moss, mint, lime, teal, sage, plum, rose, lilac.
-- **Life stages:** baby (0.5 scale) until 60 min old, child (0.8) until 24 h, then adult. Growing up flickers between the old and new sizes.
+- **Life stages:** baby (0.5 scale) until 60 min old, child (0.8) until 24 h, then adult. Growing up flickers between the old and new sizes with a soft flash and a few sparkles, then the new size lands with a brighter flash, a ring of sparkles, two hearts and a happy hop (if it is free). Getting younger (admin tools only) just switches.
 - **Stats** (0–100, higher is better): hunger, happy, energy. They decay per minute at rates that depend on the life stage (hunger / happy / energy): baby 3.0 / 1.5 / 1.6, child 2.0 / 1.2 / 1.1, adult 1.5 / 1.0 / 0.8. Time away is split at birthdays, so each stage's share uses its own rates. The pet hatches hungry (hunger 20).
 - **Tidy** isn't stored. It's worked out from what's on screen: 100 − 25 per spoiled food − a cost per poop by its size (baby 20, child 28, adult 35).
 - **Mood:** sleepy if energy < 30, sad if tidy < 50, happy if happy ≥ 50 and hunger ≥ 30, otherwise sad.

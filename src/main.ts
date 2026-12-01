@@ -1,7 +1,8 @@
 // Boot, game loop and input wiring.
 import { GRID } from './config.ts';
 import { ctx, setCtx } from './draw.ts';
-import { state, session, initState, applyElapsedTime, save, growingStage } from './state.ts';
+import { state, session, initState, applyElapsedTime, save } from './state.ts';
+import { growingStage, updateGrowth, drawGrowFlash } from './grow.ts';
 import { updateEgg, drawIdleEgg, drawHatching, tapEgg } from './egg.ts';
 import { pet, updatePet, drawPet } from './pet.ts';
 import { drawFood } from './food.ts';
@@ -26,6 +27,7 @@ function animate(time: number) {
     drawHatching(time - session.hatchStart);
   } else {
     updatePet(time, dt);
+    updateGrowth(time);
     drawPet(growingStage(time));
     drawMesses(time);
     drawFood(pet.action);
@@ -33,6 +35,7 @@ function animate(time: number) {
     // Asleep: the screen dims, but the Z's (and hearts) stay bright
     updateDim(dt);
     drawDim(session.dim);
+    drawGrowFlash(time);   // growing up: a light flash, under the sparkles
     updateParticles(dt);
     drawParticles();
     drawSweep(pet.action, time);

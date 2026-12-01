@@ -42,6 +42,16 @@ export function spawnHearts(n: number, x: number, top: number) {
   }
 }
 
+// A ring of sparkles flying out from a point (growing up). n: how many.
+// speed: pixels per ms.
+export function spawnBurst(x: number, y: number, n: number, speed: number) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + 0.3;
+    particles.push({ kind: 'sparkle', x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+      life: 650, age: -(i % 2) * 60 });
+  }
+}
+
 export function spawnSparkles(x: number) {
   for (let i = 0; i < 4; i++) {
     particles.push({ kind: 'sparkle', x: x - 3 + Math.random() * 6, y: GROUND - 2 - Math.random() * 6,
@@ -64,7 +74,7 @@ export function updateParticles(dt: number) {
       p.y += p.vy * dt;
       if (p.y >= GROUND - 1) { p.y = GROUND - 1; p.vx = 0; p.vy = 0; }
     } else {
-      p.x += p.vx * dt;     // only Z's drift sideways
+      p.x += p.vx * dt;     // Z's and burst sparkles drift sideways
       p.y += p.vy * dt;
     }
   }
