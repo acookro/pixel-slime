@@ -69,7 +69,8 @@ export function renderUI() {
     return;
   }
   if (state.asleep) {
-    $('mood').textContent = state.asleep.passedOut ? 'Zzz... (out cold)' : 'Zzz...';
+    $('mood').textContent = state.asleep.passedOut ? 'Zzz... (out cold)'
+                          : state.asleep.hungry ? 'Zzz... (tummy rumbling)' : 'Zzz...';
     return;
   }
   const worst = Object.entries({ hunger: state.hunger, happy: state.happy, energy: state.energy, tidy: tidiness() })

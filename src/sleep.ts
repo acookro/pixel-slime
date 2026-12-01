@@ -21,8 +21,9 @@ export function toggleSleep() {
   applyElapsedTime();
   if (state.asleep) {
     wakeUp(true);
-  } else if (state.energy > SLEEP.notTiredAbove) {
-    say("I'm not sleepy!", 2000);
+  } else if (state.hunger < SLEEP.tooHungryBelow || state.energy > SLEEP.notTiredAbove) {
+    // Shakes its head: feed it first, or it isn't tired yet
+    say(state.hunger < SLEEP.tooHungryBelow ? "I'm too hungry to sleep!" : "I'm not sleepy!", 2000);
     setBusy(true);
     pet.action = { kind: 'refuse', t0: performance.now() };
   } else {

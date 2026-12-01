@@ -64,6 +64,9 @@ export const PLAY = {
 // Sleep. Energy refills while asleep at each stage's sleepRegen rate.
 export const SLEEP = {
   notTiredAbove: 85,     // won't go to bed with more energy than this
+  tooHungryBelow: 25,    // won't go to bed this hungry
+  hungryBelow: 50,       // went to bed this hungry: wakes up unhappy
+  hungryHappy: -15,      // happiness lost for going to bed hungry
   drainFactor: 0.5,      // hunger and boredom drain at this fraction while asleep
   grumpyBelow: 60,       // woken up with less energy than this: grumpy
   earlyWakeHappy: -10,   // happiness lost when woken up early

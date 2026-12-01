@@ -28,9 +28,9 @@ export interface State {
   hunger: number;
   happy: number;
   energy: number;
-  // Set while it's asleep. passedOut: it collapsed from exhaustion (and will
-  // wake up unhappy).
-  asleep: { since: number; passedOut: boolean } | null;
+  // Set while it's asleep. passedOut: it collapsed from exhaustion. hungry:
+  // it went to bed hungry. Either way it wakes up unhappy.
+  asleep: { since: number; passedOut: boolean; hungry?: boolean } | null;
   lastSeen: number;
 }
 
@@ -147,7 +147,7 @@ export function applyElapsedTime() {
 // ---- Sleep -----------------------------------------------------------------
 // at: when it happened (it may have been while the page was closed)
 export function fallAsleep(at: number, passedOut: boolean) {
-  state.asleep = { since: at, passedOut };
+  state.asleep = { since: at, passedOut, hungry: state.hunger < SLEEP.hungryBelow };
 }
 
 function passOut(at: number) {
@@ -159,12 +159,18 @@ function passOut(at: number) {
 // Returns true if it woke up grumpy.
 export function wakeUp(early = false) {
   const passedOut = state.asleep?.passedOut ?? false;
+  const hungry = state.asleep?.hungry ?? false;
   const tired = early && state.energy < SLEEP.grumpyBelow;
-  state.happy = clamp(state.happy + (passedOut ? SLEEP.passOutHappy : 0) + (tired ? SLEEP.earlyWakeHappy : 0));
+  // The penalties add up (passing out hungry is the worst night there is)
+  state.happy = clamp(state.happy
+    + (passedOut ? SLEEP.passOutHappy : 0)
+    + (hungry ? SLEEP.hungryHappy : 0)
+    + (tired ? SLEEP.earlyWakeHappy : 0));
   state.asleep = null;
-  const grumpy = passedOut || tired;
+  const grumpy = passedOut || hungry || tired;
   session.wokeGrumpy = grumpy;
   say(passedOut ? 'Ugh... I passed out. I feel awful.'
+    : hungry ? 'My tummy rumbled all night...'
     : tired ? 'Five more minutes...'
     : 'Good morning!', grumpy ? 4000 : 2500);
   return grumpy;
