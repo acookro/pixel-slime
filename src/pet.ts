@@ -1,4 +1,4 @@
-// The pet on screen: movement, actions (feed, refuse, clean, cheer) and drawing.
+// The pet on screen: movement, actions (feed, refuse, clean, cheer, poop) and drawing.
 import {
   GRID, GROUND, WALK_SPEED, FULL_AT, AUTO_EAT_BELOW, POOP_MIN, SPEED,
   PLAY, SLEEP, CLEAN_HAPPY, type StageKey
@@ -8,7 +8,8 @@ import { px, fillShape, bodyRows, drawShadow, drawFace } from './draw.ts';
 import { state, save, say, stageInfo, currentMood, applyElapsedTime } from './state.ts';
 import { VARIANTS, type Mood, type Mouth, type Variant } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
-import { spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
+import { POOP_PAL, addPoop, poopDue, takeDuePoop } from './mess.ts';
+import { spawnBits, spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
 import { renderUI, setBusy, tick } from './ui.ts';
 import { clamp } from './util.ts';
 
@@ -23,7 +24,14 @@ export type Action =
   // A wave sweeps the screen
   | { kind: 'clean'; t0: number; sweepX: number; cleaned: number }
   // A happy hop (after eating or cleaning)
-  | { kind: 'cheer'; t0: number };
+  | { kind: 'cheer'; t0: number }
+  // Walks to a clear spot if needed, squats, strains, and a poop plops out
+  // beside it. petX: where it squats. poopX: where the poop lands.
+  | { kind: 'poop'; stage: 'walk' | 'strain'; t0: number; petX: number; poopX: number; popped: boolean };
+
+// Pooping: how squashed it gets while straining, and when the poop comes out
+export const SQUAT = { sx: 1.12, sy: 0.84 };
+const STRAIN_START = 200, POP_AT = 1100, RELIEF_MS = 500;
 
 // sx / sy: stretch factors. lean: how far the top tilts toward travel.
 // y: how high it is off the ground (for hops). action: what it's busy doing.
@@ -68,6 +76,46 @@ export function startClean() {
   setBusy(true);
   pet.action = { kind: 'clean', t0: performance.now(), sweepX: GRID + 2, cleaned: 0 };
 }
+
+function startPoop(time: number, v: Variant, scale: number) {
+  if (!takeDuePoop()) return;   // already too messy: skip this one
+  setBusy(true);
+  const { petX, poopX } = planPoop(v, scale);
+  pet.action = { kind: 'poop', stage: 'walk', t0: time, petX, poopX, popped: false };
+}
+
+// How far the poop lands from the slime's centre, so it sits right beside
+// the squashed body without touching it
+export const poopDistance = (v: Variant, scale: number) => Math.round(v.half * scale * SQUAT.sx) + 6;
+
+// Where to squat and which side the poop lands on. It poops right where it
+// is if there's room on either side; otherwise it walks to the nearest spot
+// that leaves the poop clear of other poops and food. If the room is too
+// full for that, it picks the clearest spot it can find.
+function planPoop(v: Variant, scale: number) {
+  const CLEAR = 10;   // poop width + 1 pixel gap
+  const dist = poopDistance(v, scale);
+  const margin = wanderMargin(v, scale);
+  const taken = [...state.poops, ...state.leftovers].map(i => i.x);
+  const gap = (x: number) => Math.min(CLEAR, ...taken.map(t => Math.abs(t - x)));
+
+  const spots = [pet.x];
+  for (let x = margin; x <= GRID - margin; x++) spots.push(x);
+  let best = { petX: pet.x, poopX: 32, score: -Infinity };
+  for (const petX of spots) {
+    for (const side of [-1, 1]) {
+      const poopX = Math.round(petX + side * dist);
+      if (poopX < 4 || poopX > GRID - 5) continue;   // poop must fit on screen
+      // Room first, then the shortest walk; the random bit breaks ties
+      const score = gap(poopX) * 100 - Math.abs(petX - pet.x) + Math.random() * 0.5;
+      if (score > best.score) best = { petX, poopX, score };
+    }
+  }
+  return best;
+}
+
+// How close to the walls it wanders
+const wanderMargin = (v: Variant, scale: number) => Math.round(v.half * scale * 1.25) + 3;
 
 export function play() {
   state.happy = clamp(state.happy + PLAY.happy);
@@ -132,6 +180,47 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
     pet.sx += ((air ? 0.92 : 1) - pet.sx) * 0.3;
     pet.lean += (0 - pet.lean) * 0.2;
     if (t > 950) endAction(time);
+    return true;
+  }
+
+  if (a.kind === 'poop') {
+    if (a.stage === 'walk') {
+      // Head to a spot with room (often it's already there)
+      pet.targetX = a.petX;
+      if (Math.abs(pet.targetX - pet.x) < 0.1) { a.stage = 'strain'; a.t0 = time; }
+      return false;
+    }
+    // Stops, squats down and strains with its eyes squeezed shut...
+    pet.targetX = pet.x;
+    if (t < POP_AT) {
+      const squat = t > STRAIN_START;
+      const k = 1 - Math.exp(-dt / 120);
+      pet.sx += ((squat ? SQUAT.sx : 1) - pet.sx) * k;
+      pet.sy += ((squat ? SQUAT.sy : 1) - pet.sy) * k;
+      pet.lean = squat ? Math.sin(t / 25) * 0.9 : pet.lean * (1 - k);
+      if (squat) pet.mood = 'sleepy';
+      return true;
+    }
+    // ...then a poop plops out beside it
+    if (!a.popped) {
+      a.popped = true;
+      addPoop(a.poopX);
+      spawnBits(Object.values(POOP_PAL), a.poopX);
+      save();
+      renderUI();
+    }
+    // Relieved: springs back up with a little stretch, then scoots away from it
+    const r = t - POP_AT;
+    pet.mood = 'happy';
+    pet.sy += ((r < 150 ? 1.08 : 1) - pet.sy) * 0.3;
+    pet.sx += ((r < 150 ? 0.94 : 1) - pet.sx) * 0.3;
+    pet.lean += (0 - pet.lean) * 0.3;
+    if (r > RELIEF_MS) {
+      endAction(time);
+      const margin = wanderMargin(v, scale);
+      const away = Math.sign(pet.x - a.poopX) || 1;
+      pet.targetX = Math.max(margin, Math.min(GRID - margin, pet.x + away * 8));
+    }
     return true;
   }
 
@@ -206,7 +295,7 @@ function endAction(time: number) {
 export function updatePet(time: number, dt: number) {
   const v = VARIANTS[state.variant];
   const scale = stageInfo(state.stage).scale;
-  const margin = Math.round(v.half * scale * 1.25) + 3;
+  const margin = wanderMargin(v, scale);
   pet.mood = null;
   pet.mouth = null;
 
@@ -214,6 +303,10 @@ export function updatePet(time: number, dt: number) {
   if (pet.action) {
     if (updateAction(pet.action, time, dt, v, scale)) return;
     speed = WALK_SPEED * 1.6;
+  } else if (poopDue() && Math.abs(pet.targetX - pet.x) < 0.1) {
+    // A meal is ready to come out, and it has stopped walking
+    startPoop(time, v, scale);
+    return;
   } else if (state.hunger < AUTO_EAT_BELOW && state.leftovers.some(i => !isSpoiled(i))) {
     // Hungry again, and there's still good food on the ground: go eat it
     const item = state.leftovers.find(i => !isSpoiled(i))!;

@@ -54,7 +54,7 @@ src/
 - **Mood:** sleepy if energy < 30, sad if tidy < 50, happy if happy ≥ 50 and hunger ≥ 30, otherwise sad.
 - **Feed:** Berry (+30 hunger, +5 happy) or Cookie (+12 / +12). The food drops, the slime walks over and takes three chomps (mouth open, shut, chew), then hops and hearts float up. Play is the bigger happiness source (+20).
 - **Full** (hunger ≥ 90): the food still drops, the slime shakes its head, and the food stays as a leftover. It eats leftovers on its own when hunger < 60. Leftovers spoil after 45 min.
-- **Poop:** appears 20–40 min after each meal (at most 6 messes on screen). Each mess item makes happiness drop faster.
+- **Poop:** due 20–40 min after each meal (at most 6 messes on screen). When one is due and the slime is free, it walks to a spot with room if needed, squats and strains (sleepy face), the poop plops out right beside it, and it scoots away. Poops that came due while the page was closed appear at random spots on load. Each mess item makes happiness drop faster.
 - **Clean:** a wave sweeps right to left and removes everything it passes.
 - Time keeps passing while the page is closed (stats, growing, spoiling, digestion).
 - The meters are for development only. Players will see the pet's state through animations and mood text.

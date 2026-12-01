@@ -1,11 +1,11 @@
 import {
-  params, SPEED, DECAY_PER_MIN, STAGES, MAX_MESS, MESS_UNHAPPY_PER_MIN,
+  params, SPEED, DECAY_PER_MIN, STAGES, MESS_UNHAPPY_PER_MIN,
   type StageKey
 } from './config.ts';
 import { COLORS, type ColorKey } from './palette.ts';
 import { VARIANTS, type Mood, type VariantKey } from './slimes.ts';
 import type { FoodKey } from './food.ts';
-import { messCount, addPoop, tidiness } from './mess.ts';
+import { messCount, tidiness } from './mess.ts';
 import { clamp, pickKey, isKey } from './util.ts';
 
 const KEY = 'pixel-slime-v5';
@@ -93,10 +93,8 @@ export function applyElapsedTime() {
     // Living in a mess makes it unhappy faster
     state.happy = clamp(state.happy - MESS_UNHAPPY_PER_MIN * messCount() * minutes);
 
-    // Meals turn into poops after a while
-    const due = state.digest.filter(t => t <= now);
-    state.digest = state.digest.filter(t => t > now);
-    for (let i = 0; i < due.length; i++) if (messCount() < MAX_MESS) addPoop();
+    // Meals that are due to come out are handled by the pet (see startPoop),
+    // or by catchUpDigestion if they came due while the page was closed.
 
     const next = stageForAge(ageMinutes());
     if (next !== state.stage && session.hatchStart === null) {

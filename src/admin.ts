@@ -6,8 +6,8 @@ import { ctx, setCtx, sprite } from './draw.ts';
 import { state, setState, session, save, stageInfo, type State, type StatKey } from './state.ts';
 import { VARIANTS, type VariantKey } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
-import { freeSpot, addPoop, drawMesses } from './mess.ts';
-import { pet, drawPet, type Pet } from './pet.ts';
+import { freeSpot, drawMesses } from './mess.ts';
+import { pet, drawPet, SQUAT, poopDistance, type Pet } from './pet.ts';
 import { drawEgg, drawHatching } from './egg.ts';
 import { HEART, HEART_PAL, SPARKLE } from './particles.ts';
 import { settings, saveSettings, renderUI, openMenu } from './ui.ts';
@@ -35,7 +35,9 @@ function initPanel() {
     r.oninput = () => { state[r.dataset.stat as StatKey] = Number(r.value); save(); renderUI(); };
   });
   $('admin-poop').onclick = () => {
-    if (state.phase === 'pet') { addPoop(); save(); renderUI(); }
+    // Queue a meal that's due now, so the pet plays the real pooping
+    // animation (as soon as it's free)
+    if (state.phase === 'pet') { state.digest.push(Date.now()); save(); }
   };
   $('admin-spoil').onclick = () => {
     if (state.phase !== 'pet') return;
@@ -116,8 +118,21 @@ function buildGallery() {
     }
   }
 
+  // Pooping: straining, with the poop where it lands, at every age
+  let row = addSection('Pooping');
+  for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
+    for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
+      const dist = poopDistance(v, stageInfo(stage).scale);
+      const x = 32 - Math.round(dist / 2);
+      addTile(row, v.name + ' ' + stage + ' · straining',
+        { state: { variant: vk, color, stage, poops: [{ x: x + dist, at: 0 }] },
+          pet: { x, mood: 'sleepy', sx: SQUAT.sx, sy: SQUAT.sy } },
+        () => { drawPet(stage); drawMesses(performance.now()); });
+    }
+  }
+
   // One adult in each colour
-  let row = addSection('Colors');
+  row = addSection('Colors');
   (Object.entries(COLORS) as [ColorKey, typeof COLORS[ColorKey]][]).forEach(([ck, c], i) => {
     const vk = variantKeys[i % 3];
     addTile(row, c.name + ' ' + VARIANTS[vk].name,

@@ -1,5 +1,5 @@
 // Poop, tidiness, stink and the cleaning sweep.
-import { GRID, GROUND, TIDY_PER_POOP, TIDY_PER_SPOILED } from './config.ts';
+import { GRID, GROUND, MAX_MESS, TIDY_PER_POOP, TIDY_PER_SPOILED } from './config.ts';
 import { C } from './palette.ts';
 import { ctx, px, sprite, groundShadow } from './draw.ts';
 import { state } from './state.ts';
@@ -40,8 +40,25 @@ export function freeSpot() {
   }
   return best;
 }
-export function addPoop() {
-  state.poops.push({ x: freeSpot(), at: Date.now() });
+export function addPoop(x = freeSpot()) {
+  state.poops.push({ x, at: Date.now() });
+}
+
+// A meal is ready to come out (the pet plays the pooping animation for it)
+export const poopDue = () => state.digest.some(t => t <= Date.now());
+
+// Takes the next due meal off the list. Returns false if the room is
+// already as messy as it gets, in which case that poop is skipped.
+export function takeDuePoop() {
+  const i = state.digest.findIndex(t => t <= Date.now());
+  if (i >= 0) state.digest.splice(i, 1);
+  return messCount() < MAX_MESS;
+}
+
+// Meals digested while the page was closed. The slime was wandering around
+// meanwhile, so those poops are scattered at random spots.
+export function catchUpDigestion() {
+  while (poopDue()) if (takeDuePoop()) addPoop();
 }
 
 // Wavy stink lines above something smelly

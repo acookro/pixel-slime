@@ -5,7 +5,7 @@ import { state, session, initState, applyElapsedTime, save, growingStage } from 
 import { updateEgg, drawIdleEgg, drawHatching, tapEgg } from './egg.ts';
 import { pet, updatePet, drawPet } from './pet.ts';
 import { drawFood } from './food.ts';
-import { drawMesses, drawSweep } from './mess.ts';
+import { drawMesses, drawSweep, catchUpDigestion } from './mess.ts';
 import { updateParticles, drawParticles } from './particles.ts';
 import { loadSettings, applyBackground, renderUI, tick, initUI } from './ui.ts';
 import { applyAdmin, initAdmin } from './admin.ts';
@@ -44,6 +44,7 @@ initUI();
 initAdmin();
 
 applyElapsedTime();
+catchUpDigestion();
 save();
 applyBackground();
 applyAdmin();

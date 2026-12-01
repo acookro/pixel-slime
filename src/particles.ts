@@ -21,7 +21,11 @@ let particles: Particle[] = [];
 export function clearParticles() { particles = []; }
 
 export function spawnCrumbs(food: FoodKey, x: number) {
-  const colours = Object.values(FOODS[food].pal);
+  spawnBits(Object.values(FOODS[food].pal), x);
+}
+
+// A few pixels that pop up and fall back down to the ground
+export function spawnBits(colours: string[], x: number) {
   for (let i = 0; i < 3; i++) {
     particles.push({ kind: 'crumb', x, y: GROUND - 3,
       vx: (Math.random() - 0.5) * 0.04, vy: -0.03 - Math.random() * 0.03,
