@@ -45,6 +45,7 @@ src/
 - Faces are placed relative to the body's current height and lean (`eyeAt` and gaps from the center), so they always fit, even mid-squish. A face can set its own `eyeAt` (the small baby faces sit higher so the mouth clears the bottom outline). Bodies have odd widths and are centered on `cx`.
 - Muted, slightly dusty retro-handheld palette. New colors must fit it.
 - Everything touches the ground: a contact shadow sits directly under the bottom row (no gap).
+- Slimes get glossier and rounder as they grow (`LOOK` in `pet.ts`), with the light from the upper left. Baby: flat, a 1-pixel shine. Child: the short shine, one row of shading along the bottom with a dithered row above it. Adult: a long shine that follows the body's edge and curls over the top, a separate glint, two rows of dithered shading plus a line up the lower right side. Shading uses a tone between the body and shade colours, and is worked out from the body's outline so it fits any squish.
 - After adding or changing any art, add it to the asset gallery and check it there at every life stage.
 
 ## Game design (current)

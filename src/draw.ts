@@ -32,18 +32,48 @@ export function sprite(lines: Sprite, x: number, y: number, extra: Record<string
 // Fill a shape with a dark outline.
 // keep(x, y) can drop pixels, e.g. to split the egg along its crack.
 export function fillShape(rows: Rows, fill: string, keep: (x: number, y: number) => boolean = () => true) {
+  const { on, edge } = shapeMask(rows, keep);
+  for (let y = 0; y < GRID; y++) {
+    for (let x = 0; x < GRID; x++) {
+      if (on(x, y)) px(x, y, edge(x, y) ? C.dark : fill);
+    }
+  }
+}
+
+// Which pixels a shape covers, and which of those are its outline
+function shapeMask(rows: Rows, keep: (x: number, y: number) => boolean = () => true) {
   const mask = new Uint8Array(GRID * GRID);
-  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < GRID && y < GRID && mask[y * GRID + x];
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < GRID && y < GRID && mask[y * GRID + x] === 1;
   for (const [y, x0, x1] of rows) {
     for (let x = x0; x <= x1; x++) {
       if (x >= 0 && y >= 0 && x < GRID && y < GRID && keep(x, y)) mask[y * GRID + x] = 1;
     }
   }
-  for (let y = 0; y < GRID; y++) {
-    for (let x = 0; x < GRID; x++) {
-      if (!on(x, y)) continue;
-      const edge = !on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1);
-      px(x, y, edge ? C.dark : fill);
+  const edge = (x: number, y: number) =>
+    on(x, y) && (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1));
+  return { on, edge };
+}
+
+// Shading that gives a filled shape some volume, with the light from the
+// upper left: the `depth` pixels just above its bottom outline, and (when
+// sideFrom is set) the pixel just inside its right outline, from row
+// sideFrom down. dither: one more row above that in a checkerboard, so the
+// shading fades into the body instead of ending in a hard stripe.
+export function shadeShape(rows: Rows, colour: string, depth: number,
+                           sideFrom: number | null = null, dither = false) {
+  if (depth <= 0) return;
+  const { on, edge } = shapeMask(rows);
+  const inside = (x: number, y: number) => on(x, y) && !edge(x, y);
+  const bottomEdge = (x: number, y: number) => edge(x, y) && !on(x, y + 1);
+  const rightEdge = (x: number, y: number) => edge(x, y) && !on(x + 1, y);
+  for (const [y, x0, x1] of rows) {
+    for (let x = x0; x <= x1; x++) {
+      if (!inside(x, y)) continue;
+      let shade = false;
+      for (let d = 1; d <= depth && !shade; d++) shade = bottomEdge(x, y + d);
+      if (!shade && dither && (x + y) % 2 === 0) shade = bottomEdge(x, y + depth + 1);
+      if (!shade && sideFrom !== null && y >= sideFrom) shade = rightEdge(x + 1, y);
+      if (shade) px(x, y, colour);
     }
   }
 }
