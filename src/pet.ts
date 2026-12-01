@@ -370,19 +370,23 @@ export function updatePet(time: number, dt: number) {
 
 // ---- Drawing -----------------------------------------------------------------
 // How glossy and rounded the body looks at each age: a baby is simple and
-// flat, an adult has a long shine with a glint and fuller shading.
-// shine: rows in the shine streak. curl: pixels it curls over at the top.
+// flat, an adult has a highlight across the top of its dome with a glint,
+// and fuller shading.
+// shine: rows in the shine streak (down the upper-left edge). curl: pixels
+// it curls along the top. rise: how high it sits (multiplies the variant's
+// shineAt; lower is higher, away from the eyes). glint: a separate dot,
+// to the right of the curl or below the streak.
 // shade: rows of shading along the bottom. dither: plus a checkerboard row
 // that fades it into the body. sideShade: shading up the lower right side
 // too. shadeMix: how far the shading goes from the body colour towards the
 // shade colour.
 export const LOOK: Record<StageKey, {
-  shine: number; curl: number; glint: boolean;
+  shine: number; curl: number; rise: number; glint: 'none' | 'below' | 'right';
   shade: number; dither: boolean; sideShade: boolean; shadeMix: number;
 }> = {
-  baby:  { shine: 1, curl: 0, glint: false, shade: 0, dither: false, sideShade: false, shadeMix: 0 },
-  child: { shine: 2, curl: 1, glint: false, shade: 1, dither: true,  sideShade: false, shadeMix: 0.35 },
-  adult: { shine: 5, curl: 2, glint: true,  shade: 2, dither: true,  sideShade: true,  shadeMix: 0.4 }
+  baby:  { shine: 1, curl: 0, rise: 1, glint: 'none',  shade: 0, dither: false, sideShade: false, shadeMix: 0 },
+  child: { shine: 2, curl: 2, rise: 0.5, glint: 'none',  shade: 1, dither: true,  sideShade: false, shadeMix: 0.35 },
+  adult: { shine: 3, curl: 3, rise: 0.45, glint: 'right', shade: 2, dither: true,  sideShade: true,  shadeMix: 0.4 }
 };
 
 export function drawPet(stageKey: StageKey) {
@@ -406,14 +410,14 @@ export function drawPet(stageKey: StageKey) {
   shadeShape(rows, mix(col.body, col.shade, look.shadeMix), look.shade,
              look.sideShade ? rows[Math.round(rows.length * 0.45)][0] : null, look.dither);
 
-  // Shine: a streak just inside the upper-left edge that follows the curve
-  // of the body, curling over at the top, and (on an adult) a small glint
-  // below it
-  const i = Math.min(rows.length - 2, Math.round(rows.length * v.shineAt));
+  // Shine: a short streak just inside the upper-left edge that follows the
+  // curve of the body and curls along the top, plus (on an adult) a glint
+  const i = Math.min(rows.length - 2, Math.round(rows.length * v.shineAt * look.rise));
   for (let k = 0; k < look.shine && rows[i + k]; k++) px(rows[i + k][1] + 2, rows[i + k][0], C.egg);
   for (let k = 1; k <= look.curl; k++) px(rows[i][1] + 2 + k, rows[i][0], C.egg);
+  if (look.glint === 'right') px(rows[i][1] + 4 + look.curl, rows[i][0], C.egg);
   const g = rows[i + look.shine + 1];
-  if (look.glint && g) px(g[1] + 2, g[0], C.egg);
+  if (look.glint === 'below' && g) px(g[1] + 2, g[0], C.egg);
 
   // Face: placed relative to this body's height and lean, so it always fits
   const face = stageKey === 'baby' ? v.baby : v.face;
