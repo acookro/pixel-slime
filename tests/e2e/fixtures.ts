@@ -69,6 +69,16 @@ export class Game {
     return this.page.evaluate(() => JSON.parse(localStorage.getItem('pixel-slime-v5')!));
   }
 
+  // Steps frame by frame until the save matches, and returns it
+  async until(check: (s: State) => boolean, what: string, maxFrames = 600) {
+    for (let i = 0; i < maxFrames; i++) {
+      await this.frames(1);
+      const s = await this.save();
+      if (check(s)) return s;
+    }
+    throw new Error(`timed out waiting for: ${what}`);
+  }
+
   // Sets stats with the admin sliders
   setStats(values: Partial<Record<'hunger' | 'happy' | 'energy', number>>) {
     return this.page.evaluate(values => {
