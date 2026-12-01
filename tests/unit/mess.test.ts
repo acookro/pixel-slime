@@ -1,0 +1,67 @@
+// Mess: Tidy, the extra happiness drain, digestion while away, and old saves.
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { state, initState } from '../../src/state.ts';
+import { tidiness, messUnhappiness, catchUpDigestion } from '../../src/mess.ts';
+import { hatchedPet, advance, T0 } from './helpers.ts';
+
+afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
+
+const poop = (size: 'baby' | 'child' | 'adult', x = 32) => ({ x, at: T0, size });
+const spoiled = { food: 'berry' as const, x: 20, at: T0 - 46 * 60000 };
+const fresh = { food: 'berry' as const, x: 20, at: T0 };
+
+describe('Tidy', () => {
+  it.each([
+    ['a baby poop', [poop('baby')], [], 80],
+    ['a child poop', [poop('child')], [], 72],
+    ['an adult poop', [poop('adult')], [], 65],
+    ['spoiled food', [], [spoiled], 75],
+    ['fresh food', [], [fresh], 100],
+    ['a lot of mess', [poop('adult'), poop('adult'), poop('adult')], [spoiled], 0]
+  ])('%s', (_, poops, leftovers, tidy) => {
+    hatchedPet(0, { poops, leftovers });
+    expect(tidiness()).toBe(tidy);
+  });
+});
+
+describe('mess makes it unhappy faster', () => {
+  it('poop drains by size, spoiled food 0.4', () => {
+    hatchedPet(0, { poops: [poop('baby'), poop('child'), poop('adult')], leftovers: [spoiled, fresh] });
+    expect(messUnhappiness()).toBeCloseTo(0.35 + 0.5 + 0.6 + 0.4);
+  });
+
+  it('on top of the normal drop', () => {
+    hatchedPet(3000, { poops: [poop('adult')] });
+    advance(10);
+    expect(state.happy).toBeCloseTo(100 - (1.0 + 0.6) * 10);
+  });
+});
+
+describe('meals digested while the page was closed', () => {
+  it('turn into poops of the current size; later ones wait', () => {
+    hatchedPet(120, { digest: [T0 - 1000, T0 - 500, T0 + 60000] });
+    catchUpDigestion();
+    expect(state.poops.map(p => p.size)).toEqual(['child', 'child']);
+    expect(state.digest).toEqual([T0 + 60000]);
+  });
+
+  it('stop at 6 messes', () => {
+    hatchedPet(0, { poops: [1, 2, 3, 4, 5].map(i => poop('baby', i * 10)), digest: [T0 - 3, T0 - 2, T0 - 1] });
+    catchUpDigestion();
+    expect(state.poops).toHaveLength(6);
+    expect(state.digest).toHaveLength(0);
+  });
+});
+
+describe('loading an older save', () => {
+  it('treats poops without a size as adult, and it as awake', () => {
+    localStorage.setItem('pixel-slime-v5', JSON.stringify({
+      phase: 'pet', taps: 5, variant: 'bun', color: 'teal', stage: 'child', bornAt: T0,
+      leftovers: [], poops: [{ x: 10, at: T0 }], digest: [],
+      hunger: 50, happy: 50, energy: 50, lastSeen: T0
+    }));
+    initState();
+    expect(state.poops[0].size).toBe('adult');
+    expect(state.asleep).toBeNull();
+  });
+});

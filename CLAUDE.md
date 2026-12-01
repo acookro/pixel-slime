@@ -76,6 +76,12 @@ src/
 - Small commits, one feature or refactor each, with clear messages.
 - Keep tunable numbers in `config.ts`.
 - Verify visual changes in the browser and the asset gallery before calling them done.
+- Run the tests before committing, and add tests for new rules and features:
+  - `npm test`: unit tests (Vitest, `tests/unit`) for the rules: time passing, life stages, sleep, mess. Fast; they use `hatchedPet()` and `advance()` from `tests/unit/helpers.ts` with a fake clock.
+  - `npm run test:e2e`: browser tests (Playwright, `tests/e2e`) that play the real game against a production build on port 4173, with a test-controlled clock (see `tests/e2e/fixtures.ts`). Includes pixel snapshots of every asset gallery section.
+  - After a deliberate art change the gallery snapshots fail: look at the new pictures in the report, then run `npm run test:e2e:update` and commit the updated files in `tests/e2e/__snapshots__`.
+  - `npm run typecheck` checks the game and the tests.
+  - If a test needs a number from `config.ts` (rates, sizes), changing that number means updating the test too.
 
 ## Roadmap
 

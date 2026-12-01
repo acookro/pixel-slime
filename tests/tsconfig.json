@@ -1,0 +1,9 @@
+{
+  // Type-checks the tests (run with `npm run typecheck`). Kept separate so
+  // the game code doesn't get Node's globals.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"]
+  },
+  "include": ["."]
+}
