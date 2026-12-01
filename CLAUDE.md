@@ -28,6 +28,7 @@ src/
   food.ts        foods, leftovers, spoiling
   mess.ts        poop, tidiness, stink, sweep
   particles.ts   crumbs, hearts, sparkles
+  play.ts        the Play mini-game (hop over)
   ui.ts          DOM: info/mood text, buttons, meters, menu
   admin.ts       admin panel, sliders, asset gallery
 ```
@@ -52,7 +53,8 @@ src/
 - **Stats** (0–100, higher is better): hunger, happy, energy. They decay per minute at rates that depend on the life stage (hunger / happy / energy): baby 3.0 / 1.5 / 1.6, child 2.0 / 1.2 / 1.1, adult 1.5 / 1.0 / 0.8. Time away is split at birthdays, so each stage's share uses its own rates. The pet hatches hungry (hunger 20).
 - **Tidy** isn't stored. It's worked out from what's on screen: 100 − 25 per spoiled food − a cost per poop by its size (baby 20, child 28, adult 35).
 - **Mood:** sleepy if energy < 30, sad if tidy < 50, happy if happy ≥ 50 and hunger ≥ 30, otherwise sad.
-- **Feed:** Berry (+30 hunger, +5 happy) or Cookie (+12 / +12). Food fills hunger more for younger slimes: ×1.5 for a baby, ×1.2 for a child. The food drops, the slime walks over and takes three chomps (mouth open, shut, chew), then hops and hearts float up. Play is the bigger happiness source (+20).
+- **Feed:** Berry (+30 hunger, +5 happy) or Cookie (+12 / +12). Food fills hunger more for younger slimes: ×1.5 for a baby, ×1.2 for a child. The food drops, the slime walks over and takes three chomps (mouth open, shut, chew), then hops and hearts float up. Play is the bigger happiness source (up to +20).
+- **Play:** a "hop over" mini-game. The slime moves to the left side, 5 balls roll in from the right one at a time, and the player taps the screen (or presses Space / Up) to hop over each. A ball that hits it on the ground bonks it (squish, sad face) and bounces off. Markers along the top show cleared / missed balls. Each ball comes faster; ball speed is worked out from the slime's width so every slime is equally hard, and babies get extra leeway. Reward: +5 happy for playing plus +3 per clear (5/5 = +20), −10 energy. 3 or more clears end with a happy hop and hearts.
 - **Full** (hunger ≥ 90): the food still drops, the slime shakes its head, and the food stays as a leftover. It eats leftovers on its own when hunger < 60. Leftovers spoil after 45 min.
 - **Poop:** due 20–40 min after each meal (at most 6 messes on screen). When one is due and the slime is free, it walks to a spot with room if needed, squats and strains (sleepy face), the poop plops out right beside it, and it scoots away. Poop comes in three sizes, matching the life stage when it was made (a baby's poop stays small after it grows). Poops that came due while the page was closed appear at random spots on load. Each mess item makes happiness drop faster: +0.4 per minute per spoiled food, and per poop by its size (baby 0.35, child 0.5, adult 0.6).
 - **Clean:** a wave sweeps right to left and removes everything it passes.
@@ -77,5 +79,5 @@ src/
 1. Port the prototype into modules (no behavior changes).
 2. Deploy to GitHub Pages and add a README with a GIF.
 3. Sleep: the screen dims, the slime flattens and breathes slowly, Z's float up, and it won't eat or play while asleep.
-4. Play: a small mini-game.
+4. Play: a small mini-game. (First version done: hop over.)
 5. Consequences: sickness from too many treats or too much mess, plus a Medicine action.

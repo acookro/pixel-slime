@@ -1,7 +1,7 @@
-// The pet on screen: movement, actions (feed, refuse, clean, cheer, poop) and drawing.
+// The pet on screen: movement, actions (feed, refuse, clean, cheer, poop, play) and drawing.
 import {
   GRID, GROUND, WALK_SPEED, FULL_AT, AUTO_EAT_BELOW, POOP_MIN, SPEED,
-  PLAY, SLEEP, CLEAN_HAPPY, type StageKey
+  SLEEP, CLEAN_HAPPY, type StageKey
 } from './config.ts';
 import { C, COLORS } from './palette.ts';
 import { px, fillShape, bodyRows, drawShadow, drawFace } from './draw.ts';
@@ -10,6 +10,7 @@ import { VARIANTS, type Mood, type Mouth, type Variant } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
 import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop } from './mess.ts';
 import { spawnBits, spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
+import { newPlayAction, updatePlay, type PlayAction } from './play.ts';
 import { renderUI, setBusy, tick } from './ui.ts';
 import { clamp } from './util.ts';
 
@@ -27,7 +28,9 @@ export type Action =
   | { kind: 'cheer'; t0: number }
   // Walks to a clear spot if needed, squats, strains, and a poop plops out
   // beside it. petX: where it squats. poopX: where the poop lands.
-  | { kind: 'poop'; stage: 'walk' | 'strain'; t0: number; petX: number; poopX: number; popped: boolean };
+  | { kind: 'poop'; stage: 'walk' | 'strain'; t0: number; petX: number; poopX: number; popped: boolean }
+  // The hop-over mini-game (see play.ts)
+  | PlayAction;
 
 // Pooping: how squashed it gets while straining, and when the poop comes out
 export const SQUAT = { sx: 1.12, sy: 0.84 };
@@ -119,10 +122,11 @@ function planPoop(v: Variant, scale: number) {
 // How close to the walls it wanders
 const wanderMargin = (v: Variant, scale: number) => Math.round(v.half * scale * 1.25) + 3;
 
-export function play() {
-  state.happy = clamp(state.happy + PLAY.happy);
-  state.energy = clamp(state.energy + PLAY.energy);
-  tick();
+export function startPlay() {
+  applyElapsedTime();
+  setBusy(true);
+  pet.action = newPlayAction(performance.now());
+  renderUI();
 }
 
 export function sleep() {
@@ -135,6 +139,8 @@ export function sleep() {
 // itself this frame (so the normal walking/idle shape is skipped).
 function updateAction(a: Action, time: number, dt: number, v: Variant, scale: number): boolean {
   const t = time - a.t0;
+
+  if (a.kind === 'play') return updatePlay(a, time, dt, v, scale);
 
   if (a.kind === 'refuse') {
     // Shake its head "no"
@@ -286,7 +292,7 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
   return true;
 }
 
-function endAction(time: number) {
+export function endAction(time: number) {
   pet.action = null;
   pet.y = 0;
   pet.targetX = pet.x;

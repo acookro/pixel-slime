@@ -7,6 +7,7 @@ import { pet, updatePet, drawPet } from './pet.ts';
 import { drawFood } from './food.ts';
 import { drawMesses, drawSweep, catchUpDigestion } from './mess.ts';
 import { updateParticles, drawParticles } from './particles.ts';
+import { playTap, drawPlay } from './play.ts';
 import { loadSettings, applyBackground, renderUI, tick, initUI } from './ui.ts';
 import { applyAdmin, initAdmin } from './admin.ts';
 import { $ } from './util.ts';
@@ -27,6 +28,7 @@ function animate(time: number) {
     drawPet(growingStage(time));
     drawMesses(time);
     drawFood(pet.action);
+    drawPlay();
     updateParticles(dt);
     drawParticles();
     drawSweep(pet.action, time);
@@ -39,7 +41,15 @@ initState();
 
 const canvas = $<HTMLCanvasElement>('screen');
 setCtx(canvas.getContext('2d')!);
-canvas.onclick = () => tapEgg();
+// Tapping the screen cracks the egg, or hops during the Play mini-game
+canvas.onclick = () => {
+  if (state.phase === 'egg') tapEgg();
+  else playTap(performance.now());
+};
+// Space or Up also hops (and doesn't scroll the page or press a button)
+window.addEventListener('keydown', e => {
+  if ((e.code === 'Space' || e.code === 'ArrowUp') && playTap(performance.now())) e.preventDefault();
+});
 initUI();
 initAdmin();
 

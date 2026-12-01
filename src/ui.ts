@@ -5,7 +5,7 @@ import { state, setState, session, newState, save, stageInfo, applyElapsedTime }
 import { VARIANTS } from './slimes.ts';
 import type { FoodKey } from './food.ts';
 import { tidiness } from './mess.ts';
-import { resetPet, startFeed, startClean, play, sleep } from './pet.ts';
+import { pet, resetPet, startFeed, startClean, startPlay, sleep } from './pet.ts';
 import { clearParticles } from './particles.ts';
 import { syncSliders } from './admin.ts';
 import { $ } from './util.ts';
@@ -43,7 +43,7 @@ export function tick() {
 export function renderUI() {
   const isPet = state.phase === 'pet';
   $('game-ui').classList.toggle('hidden', !isPet || session.hatchStart !== null);
-  $('screen').classList.toggle('tappable', !isPet);
+  $('screen').classList.toggle('tappable', !isPet || pet.action?.kind === 'play');
 
   if (!isPet) {
     $('info').textContent = 'An egg';
@@ -116,7 +116,7 @@ export function initUI() {
   document.querySelectorAll<HTMLButtonElement>('[data-food]').forEach(b => {
     b.onclick = () => { showFoodMenu(false); startFeed(b.dataset.food as FoodKey); };
   });
-  $('play').onclick = play;
+  $('play').onclick = startPlay;
   $('clean').onclick = startClean;
   $('sleep').onclick = sleep;
 

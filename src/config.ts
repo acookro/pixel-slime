@@ -40,8 +40,26 @@ export const STAGES: Stage[] = [
     decay: { hunger: 1.5, happy: 1.0, energy: 0.8 }, foodFill: 1.0 }
 ];
 
-// Simple actions (placeholders until Sleep and Play get real mechanics)
-export const PLAY = { happy: 20, energy: -10 };
+// Play: the "hop over" mini-game. Balls roll in one at a time and the
+// player taps to make the slime hop over them.
+export const PLAY = {
+  balls: 5,
+  happyBase: 5,          // happiness for playing at all
+  happyPerHop: 3,        // plus this per ball cleared (5/5 = +20)
+  energy: -10,           // playing is tiring
+  cheerAt: 3,            // clears needed for a happy hop at the end
+  hopHeight: 14,         // pixels
+  hopMs: 1100,           // how long a hop lasts
+  // How much leeway the player gets to time each hop, in ms. Starts at
+  // the first value and shrinks by the second for each ball. Ball speed is
+  // worked out from this and the slime's width, so every slime is equally
+  // hard. Babies get extra leeway.
+  windowMs: [320, 45],
+  babyExtraMs: 100,
+  ballGapMs: 500         // pause between balls
+};
+
+// Placeholder until Sleep gets a real mechanic
 export const SLEEP = { energy: 40 };
 export const CLEAN_HAPPY = 5;      // bonus for cleaning up an actual mess
 
