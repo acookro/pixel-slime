@@ -39,7 +39,7 @@ export interface CatchAction {
 
 // ---- Art ---------------------------------------------------------------------
 // A star that twinkles (its shine comes and goes), and a pebble
-const STAR_PAL = { y: '#d9c45e' };
+export const STAR_PAL = { y: '#d9c45e' };
 export const STAR_FRAMES: Sprite[] = [
   ['...#...', '..#y#..', '###y###', '#yyoyy#', '.#yyy#.', '.#y#y#.', '.##.##.'],
   ['...#...', '..#o#..', '###y###', '#yyyyy#', '.#yyy#.', '.#y#y#.', '.##.##.']

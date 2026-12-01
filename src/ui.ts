@@ -1,6 +1,6 @@
 // DOM: info and mood text, action buttons, meters, and the menu.
 import { TAPS_TO_HATCH } from './config.ts';
-import { COLORS, BACKGROUNDS } from './palette.ts';
+import { COLORS, BACKGROUNDS, mix } from './palette.ts';
 import { state, setState, session, newState, save, stageInfo, applyElapsedTime } from './state.ts';
 import { VARIANTS } from './slimes.ts';
 import type { FoodKey } from './food.ts';
@@ -8,6 +8,7 @@ import { tidiness } from './mess.ts';
 import { pet, resetPet, startFeed, startClean } from './pet.ts';
 import { startGame, isGame, type GameKey } from './play.ts';
 import { toggleSleep } from './sleep.ts';
+import { addIcon, setButton } from './icons.ts';
 import { clearParticles } from './particles.ts';
 import { syncAdminPanel } from './admin.ts';
 import { $ } from './util.ts';
@@ -25,11 +26,15 @@ export function loadSettings() {
 }
 export const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 
+// The screen colour sets the whole theme: the page, the screen and buttons,
+// and a light tint of it for the handheld's shell (CSS variables)
 export function applyBackground() {
   const bg = BACKGROUNDS[settings.bg] || BACKGROUNDS.classic;
+  const root = document.documentElement.style;
+  root.setProperty('--page', bg.page);
+  root.setProperty('--screen', bg.screen);
+  root.setProperty('--shell', mix(bg.page, '#ffffff', 0.45));
   $('screen').style.background = bg.screen;
-  $('menu').style.background = bg.screen;
-  document.body.style.background = bg.page;
   document.querySelectorAll<HTMLElement>('.bar').forEach(b => { b.style.background = bg.screen; });
   document.querySelectorAll<HTMLElement>('.swatch').forEach(s => s.classList.toggle('active', s.dataset.bg === settings.bg));
 }
@@ -45,6 +50,7 @@ export function tick() {
 export function renderUI() {
   const isPet = state.phase === 'pet';
   $('game-ui').classList.toggle('hidden', !isPet || session.hatchStart !== null);
+  $('stats').classList.toggle('hidden', !isPet || session.hatchStart !== null);
   $('screen').classList.toggle('tappable', !isPet || isGame(pet.action));
 
   if (!isPet) {
@@ -105,7 +111,7 @@ function updateButtons() {
     const noWhileAsleep = b.id === 'feed' || b.id === 'play' || b.closest('#food-menu, #play-menu') !== null;
     b.disabled = busy || (asleep && noWhileAsleep);
   });
-  $('sleep').textContent = asleep ? 'Wake up' : 'Sleep';
+  setButton($('sleep'), asleep ? 'wake' : 'sleep', asleep ? 'Wake up' : 'Sleep');
 }
 
 // ---- Menu --------------------------------------------------------------------
@@ -136,6 +142,9 @@ function startOver() {
 }
 
 export function initUI() {
+  // Pixel icons on the buttons
+  document.querySelectorAll<HTMLElement>('[data-icon]').forEach(addIcon);
+
   // Actions
   $('feed').onclick = () => showMenu('food-menu');
   $('food-back').onclick = () => showMenu(null);

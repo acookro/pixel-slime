@@ -8,14 +8,21 @@
 </head>
 <body>
 
-<div class="topbar"><button id="menu-btn">Menu</button></div>
+<!-- The handheld: a toy shell with the screen, a speech bubble and the
+     action buttons. Button icons are drawn in code (icons.ts). -->
+<div class="device">
+<div class="device-top">
+  <span class="logo">PIXEL SLIME</span>
+  <button id="menu-btn" class="icon-btn" data-icon="menu" aria-label="Menu" title="Menu">Menu</button>
+</div>
 
+<div class="bezel">
 <div class="screen-wrap">
   <!-- 64 x 64 pixel grid, scaled up -->
   <canvas id="screen" width="64" height="64"></canvas>
 
   <div id="menu" class="hidden">
-    <h2>Menu</h2>
+    <div class="menu-head"><h2>Menu</h2><button class="close" id="menu-close">Close</button></div>
     <div>
       <h3>Screen color</h3>
       <div class="swatches" id="swatches"></div>
@@ -34,36 +41,42 @@
       <label class="slider"><input type="checkbox" id="admin-toggle" style="flex:none"> Show admin controls</label>
       <div class="row"><button id="open-gallery">View all assets</button></div>
     </div>
-    <button class="close" id="menu-close">Close</button>
   </div>
 </div>
+</div>
 
-<p id="info"></p>
-<p id="mood"></p>
+<!-- What it's called and what it's saying -->
+<div class="bubble">
+  <p id="info"></p>
+  <p id="mood"></p>
+</div>
 
 <div id="game-ui" class="hidden">
-  <div class="stats admin-only">
-    <div class="stat"><span class="label">Hunger</span><div class="bar"><div class="fill" id="hunger"></div></div></div>
-    <div class="stat"><span class="label">Happy</span><div class="bar"><div class="fill" id="happy"></div></div></div>
-    <div class="stat"><span class="label">Energy</span><div class="bar"><div class="fill" id="energy"></div></div></div>
-    <div class="stat"><span class="label">Tidy</span><div class="bar"><div class="fill" id="tidy"></div></div></div>
+  <div class="buttons" id="actions">
+    <button class="pbtn" id="feed" data-icon="feed">Feed</button>
+    <button class="pbtn" id="play" data-icon="play">Play</button>
+    <button class="pbtn" id="sleep" data-icon="sleep">Sleep</button>
+    <button class="pbtn" id="clean" data-icon="clean">Clean</button>
   </div>
-  <div style="text-align:center" id="actions">
-    <button id="feed">Feed</button>
-    <button id="play">Play</button>
-    <button id="sleep">Sleep</button>
-    <button id="clean">Clean</button>
+  <div class="buttons hidden" id="food-menu">
+    <button class="pbtn" data-food="berry" data-icon="berry">Berry</button>
+    <button class="pbtn" data-food="cookie" data-icon="cookie">Cookie</button>
+    <button class="pbtn" id="food-back" data-icon="back">Back</button>
   </div>
-  <div style="text-align:center" id="food-menu" class="hidden">
-    <button data-food="berry">Berry</button>
-    <button data-food="cookie">Cookie</button>
-    <button id="food-back">Back</button>
+  <div class="buttons hidden" id="play-menu">
+    <button class="pbtn" data-game="hop" data-icon="hop">Hop over</button>
+    <button class="pbtn" data-game="catch" data-icon="catch">Catch</button>
+    <button class="pbtn" id="play-back" data-icon="back">Back</button>
   </div>
-  <div style="text-align:center" id="play-menu" class="hidden">
-    <button data-game="hop">Hop over</button>
-    <button data-game="catch">Catch</button>
-    <button id="play-back">Back</button>
-  </div>
+</div>
+</div>
+
+<!-- Developer meters (hidden with the admin controls) -->
+<div class="stats admin-only hidden" id="stats">
+  <div class="stat"><span class="label">Hunger</span><div class="bar"><div class="fill" id="hunger"></div></div></div>
+  <div class="stat"><span class="label">Happy</span><div class="bar"><div class="fill" id="happy"></div></div></div>
+  <div class="stat"><span class="label">Energy</span><div class="bar"><div class="fill" id="energy"></div></div></div>
+  <div class="stat"><span class="label">Tidy</span><div class="bar"><div class="fill" id="tidy"></div></div></div>
 </div>
 
 <div id="admin" class="admin-only">

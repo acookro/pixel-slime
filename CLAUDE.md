@@ -33,7 +33,8 @@ src/
   catch.ts       the "catch" mini-game
   sleep.ts       Sleep button, doze / pass-out / wake animations, Z's, screen dimming
   grow.ts        growing up: the size flicker and the celebration
-  ui.ts          DOM: info/mood text, buttons, meters, menu
+  ui.ts          DOM: info/mood text, buttons, meters, menu, theme colours
+  icons.ts       pixel icons for the buttons (drawn in code)
   admin.ts       admin panel, sliders, asset gallery
 ```
 
@@ -48,6 +49,13 @@ src/
 - Everything touches the ground: a contact shadow sits directly under the bottom row (no gap).
 - Slimes get glossier and rounder as they grow (`LOOK` in `pet.ts`), with the light from the upper left. Baby: flat, a 1-pixel shine. Child: a small highlight on the top-left of its dome, one row of shading along the bottom with a dithered row above it. Adult: a highlight on the upper-left shoulder that curls along the top with a separate glint to its right (kept up on the dome, away from the eyes), two rows of dithered shading plus a line up the lower right side. Shading uses a tone between the body and shade colours, and is worked out from the body's outline so it fits any squish.
 - After adding or changing any art, add it to the asset gallery and check it there at every life stage.
+
+## UI
+
+- The page is a handheld toy: a rounded shell (a light tint of the chosen screen colour) around a dark bezel with the screen, a "PIXEL SLIME" label and a menu icon button, a speech bubble pointing up at the screen (name · stage and the mood / message line), and chunky pixel buttons with icons below it. The meters and admin panel are plain, outside the shell.
+- The screen colour sets the theme through CSS variables (`--page`, `--screen`, `--shell`, `--ink` in `style.css`, set in `applyBackground` in `ui.ts`).
+- The screen stays a whole multiple of the 64-pixel art: 320 px (5x), or 256 px (4x) on phones narrower than 380 px.
+- Button icons are 9 x 9 pixel sprites in `icons.ts` (reusing game art where it fits), shown at 4x; they are in the asset gallery's Icons section.
 
 ## Game design (current)
 

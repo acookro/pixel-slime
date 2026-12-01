@@ -13,6 +13,7 @@ import { HEART, HEART_PAL, SPARKLE, Z } from './particles.ts';
 import { SLEEP_SHAPE, drawDim } from './sleep.ts';
 import { drawPips } from './play.ts';
 import { BALL_FRAMES, drawBall } from './hop.ts';
+import { iconNames, drawIcon } from './icons.ts';
 import { STAR_FRAMES, drawItem } from './catch.ts';
 import { settings, saveSettings, renderUI, openMenu } from './ui.ts';
 import { $, clamp } from './util.ts';
@@ -236,6 +237,10 @@ function buildGallery() {
         () => drawPet(stage));
     }
   }
+
+  // The button icons (drawn small, at their real size)
+  row = addSection('Icons');
+  for (const name of iconNames()) addTile(row, name, {}, () => drawIcon(name, 32, 32));
 
   // One adult in each colour
   row = addSection('Colors');

@@ -33,7 +33,7 @@ export interface HopAction {
 // ---- Art ---------------------------------------------------------------------
 // A small ball with a fixed shine and a spot that turns as it rolls
 // (counterclockwise, since it rolls to the left)
-const BALL_PAL = { b: '#c47a6a', s: '#7a4a44' };
+export const BALL_PAL = { b: '#c47a6a', s: '#7a4a44' };
 export const BALL_FRAMES: Sprite[] = [
   ['.###.', '#osb#', '#bbb#', '#bbb#', '.###.'],
   ['.###.', '#obb#', '#sbb#', '#bbb#', '.###.'],
