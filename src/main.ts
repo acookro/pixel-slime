@@ -41,10 +41,14 @@ initState();
 
 const canvas = $<HTMLCanvasElement>('screen');
 setCtx(canvas.getContext('2d')!);
-// Tapping the screen cracks the egg, or hops during the Play mini-game
+// Tapping the screen cracks the egg (on click)...
 canvas.onclick = () => {
   if (state.phase === 'egg') tapEgg();
-  else playTap(performance.now());
+};
+// ...or hops during the Play mini-game. That reacts on press, not release,
+// so the hop starts the instant the mouse button or finger goes down.
+canvas.onpointerdown = e => {
+  if (e.button === 0) playTap(performance.now());
 };
 // Space or Up also hops (and doesn't scroll the page or press a button)
 window.addEventListener('keydown', e => {
