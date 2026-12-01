@@ -2,7 +2,7 @@
 // baby face, a child face, and a more expressive adult face (eyebrows,
 // extra sparkle, blinking).
 import type { StageKey } from './config.ts';
-import { sprite, type Sprite, type Rows } from './draw.ts';
+import { sprite, type Sprite } from './draw.ts';
 
 export type Mood = 'happy' | 'sad' | 'sleepy';
 export type Mouth = 'open' | 'shut';
@@ -34,9 +34,6 @@ export interface Variant {
   baby: FaceSpec;
   // Extra decoration drawn behind the body
   extra?: (cx: number, top: number, lean: number, stage: StageKey) => void;
-  // Extra body parts (rows), merged into the body before its outline is
-  // drawn, so they join it without a seam. top: the body's top row.
-  parts?: (cx: number, top: number, lean: number, stage: StageKey) => Rows;
 }
 
 // Baby mouths are shared by all three slimes

@@ -410,13 +410,11 @@ export function drawPet(stageKey: StageKey) {
   drawShadow(rows);
 
   if (v.extra) v.extra(cx, rows[0][0], pet.lean, stageKey);
-  // The body, plus any extra parts merged into it (one outline for both)
-  const shape = v.parts ? [...rows, ...v.parts(cx, rows[0][0], pet.lean, stageKey)] : rows;
-  fillShape(shape, col.body);
+  fillShape(rows, col.body);
 
   // Shading along the bottom (and up the lower right side), for volume
   const look = LOOK[stageKey];
-  shadeShape(shape, mix(col.body, col.shade, look.shadeMix), look.shade,
+  shadeShape(rows, mix(col.body, col.shade, look.shadeMix), look.shade,
              look.sideShade ? rows[Math.round(rows.length * 0.45)][0] : null, look.dither);
 
   // Shine: a short streak just inside the upper-left edge that follows the
