@@ -1,0 +1,81 @@
+# Pixel Slime
+
+A small virtual-pet game in the spirit of the classic handhelds: an egg hatches into one of three slimes that the player feeds, plays with, puts to sleep and cleans up after. It's a portfolio project, so code quality, clear commits and a good README matter as much as features.
+
+## Stack
+
+- Vite + TypeScript, no framework. The game is a canvas with a `requestAnimationFrame` loop.
+- Do not add React unless asked. It may come later for the DOM UI only (menu, admin panel, gallery), never for the game loop.
+- Deployed to GitHub Pages via GitHub Actions. `vite.config.ts` sets `base: '/pixel-slime/'`.
+- Run with `npm run dev`. ES modules don't load over `file://`, so the game can't be opened by double-clicking.
+
+## Source of truth
+
+`prototype/index.html` is the original single-file prototype. Use it as the reference for how everything should look and behave. The first job is porting it into modules with **no behavior or visual changes**; check the result side by side in the asset gallery.
+
+Suggested layout:
+
+```
+src/
+  main.ts        boot, game loop, input wiring
+  state.ts       save/load (localStorage), time passing, stats, life stages
+  config.ts      tunable numbers (decay rates, timings, thresholds)
+  palette.ts     colors, slime colors, backgrounds
+  draw.ts        px, sprite, fillShape, bodyRows, shadows, faces
+  slimes.ts      the three variants: shapes, faces, baby faces
+  egg.ts         egg, cracks, hatching animation
+  pet.ts         movement, actions (feed, refuse, clean, ...)
+  food.ts        foods, leftovers, spoiling
+  mess.ts        poop, tidiness, stink, sweep
+  particles.ts   crumbs, hearts, sparkles
+  ui.ts          DOM: info/mood text, buttons, meters, menu
+  admin.ts       admin panel, sliders, asset gallery
+```
+
+## Art rules
+
+- 64×64 pixel grid, scaled up with `image-rendering: pixelated`. One canvas pixel = one art pixel.
+- Everything is drawn in code. No image files.
+- Sprites are string arrays: `#` outline (#0f380f), `o` shine (#e6efc4), `m` the slime's shade color, `.` transparent. Other letters come from a palette passed to `sprite()`.
+- Bodies are built row by row from a width function `frac(t)` (t = 0 at the top, 1 at the bottom), filled with a 1px dark outline.
+- Faces are placed relative to the body's current height and lean (`eyeAt` and gaps from the center), so they always fit, even mid-squish. Bodies have odd widths and are centered on `cx`.
+- Muted, slightly dusty retro-handheld palette. New colors must fit it.
+- Everything touches the ground: a contact shadow sits directly under the bottom row (no gap).
+- After adding or changing any art, add it to the asset gallery and check it there at every life stage.
+
+## Game design (current)
+
+- **Egg:** tap 5 times to hatch. The variant and color are chosen when the egg is made, and the egg's spots show the color.
+- **Slimes:** Mochi (short and wide), Drop (teardrop), Bun (round, with a sprout). Each has its own adult face (also used at 0.8 spacing for the child) and a baby face.
+- **Colors:** moss, mint, lime, teal, sage, plum, rose, lilac.
+- **Life stages:** baby (0.6 scale) until 60 min old, child (0.8) until 24 h, then adult. Growing up flickers between the old and new sizes.
+- **Stats** (0–100, higher is better): hunger, happy, energy. They decay per minute: 1.5 / 1.0 / 0.8. The pet hatches hungry (hunger 20).
+- **Tidy** isn't stored. It's worked out from what's on screen: 100 − 22 per poop − 25 per spoiled food.
+- **Mood:** sleepy if energy < 30, sad if tidy < 50, happy if happy ≥ 50 and hunger ≥ 30, otherwise sad.
+- **Feed:** Berry (+30 hunger, +5 happy) or Cookie (+12 / +12). The food drops, the slime walks over and takes three chomps (mouth open, shut, chew), then hops and hearts float up. Play is the bigger happiness source (+20).
+- **Full** (hunger ≥ 90): the food still drops, the slime shakes its head, and the food stays as a leftover. It eats leftovers on its own when hunger < 60. Leftovers spoil after 45 min.
+- **Poop:** appears 20–40 min after each meal (at most 6 messes on screen). Each mess item makes happiness drop faster.
+- **Clean:** a wave sweeps right to left and removes everything it passes.
+- Time keeps passing while the page is closed (stats, growing, spoiling, digestion).
+- The meters are for development only. Players will see the pet's state through animations and mood text.
+
+## Developer tools (keep these working)
+
+- URL options: `?reset`, `?variant=mochi|drop|bun`, `?color=<name>`, `?speed=60` (time multiplier).
+- Menu → Admin → "Show admin controls" toggle (hides the meters and admin panel to show the player's view).
+- Admin panel: stat sliders, Poop now, Spoil food.
+- Menu → Admin → View all assets: a gallery that draws every asset with the real drawing code.
+
+## Working style
+
+- Small commits, one feature or refactor each, with clear messages.
+- Keep tunable numbers in `config.ts`.
+- Verify visual changes in the browser and the asset gallery before calling them done.
+
+## Roadmap
+
+1. Port the prototype into modules (no behavior changes).
+2. Deploy to GitHub Pages and add a README with a GIF.
+3. Sleep: the screen dims, the slime flattens and breathes slowly, Z's float up, and it won't eat or play while asleep.
+4. Play: a small mini-game.
+5. Consequences: sickness from too many treats or too much mess, plus a Medicine action.

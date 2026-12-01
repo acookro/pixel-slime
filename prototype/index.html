@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Slime</title>
+<style>
+  body {
+    font-family: monospace;
+    background: #9bbc0f;
+    color: #0f380f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 24px;
+  }
+  canvas {
+    width: 320px;
+    height: 320px;
+    image-rendering: pixelated;
+    background: #cadc9f;
+    border: 6px solid #0f380f;
+  }
+  canvas.tappable { cursor: pointer; }
+  #info { margin: 10px 0 0; font-weight: bold; min-height: 1.2em; }
+  #mood { margin: 6px 0 0; min-height: 1.2em; }
+  .stats { width: 320px; margin-top: 16px; }
+  .stat { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .stat .label { width: 70px; }
+  .bar { flex: 1; height: 12px; border: 2px solid #0f380f; background: #cadc9f; }
+  .fill { height: 100%; background: #0f380f; }
+  button { font-family: inherit; margin: 8px 4px 0; padding: 6px 10px; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* Menu */
+  .topbar { width: 332px; display: flex; justify-content: flex-end; }
+  .topbar button { margin: 0 0 8px; }
+  .screen-wrap { position: relative; }
+  #menu {
+    position: absolute; inset: 0;
+    background: #cadc9f;
+    border: 6px solid #0f380f;
+    padding: 16px;
+    box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  #menu h2 { margin: 0; font-size: 16px; }
+  #menu h3 { margin: 0 0 6px; font-size: 13px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatch {
+    width: 30px; height: 30px; margin: 0; padding: 0;
+    border: 2px solid #0f380f; border-radius: 4px;
+  }
+  .swatch.active { outline: 3px solid #0f380f; outline-offset: 2px; }
+  #menu .row button { margin: 0 6px 0 0; }
+  #menu .close { margin-top: auto; align-self: flex-start; }
+  #menu { overflow-y: auto; }
+  .slider { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 0 0 6px; }
+  .slider input { flex: 1; accent-color: #0f380f; }
+  .slider span { width: 60px; }
+  #admin {
+    width: 320px; box-sizing: border-box; margin-top: 18px; padding: 10px 12px;
+    border: 2px dashed #0f380f; font-size: 13px;
+  }
+  #admin h3 { margin: 0 0 8px; font-size: 13px; }
+  #admin .row button { margin: 4px 6px 0 0; }
+  body.hide-admin .admin-only { display: none !important; }
+
+  /* Asset gallery */
+  #gallery {
+    position: fixed; inset: 0; overflow-y: auto; z-index: 10;
+    background: inherit; padding: 20px 24px 40px; box-sizing: border-box;
+  }
+  .gallery-head { display: flex; align-items: center; gap: 16px; }
+  .gallery-head h2 { margin: 0; }
+  .gallery-head button { margin: 0; }
+  .gallery-colors { margin: 12px 0 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .gallery-colors .swatch { width: 24px; height: 24px; }
+  #gallery h3 { margin: 22px 0 8px; font-size: 14px; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 10px; }
+  .tile { display: flex; flex-direction: column; align-items: center; font-size: 11px; width: 128px; text-align: center; }
+  .tile canvas { width: 128px; height: 128px; border-width: 3px; }
+</style>
+</head>
+<body>
+
+<div class="topbar"><button id="menu-btn">Menu</button></div>
+
+<div class="screen-wrap">
+  <!-- 64 x 64 pixel grid, scaled up -->
+  <canvas id="screen" width="64" height="64"></canvas>
+
+  <div id="menu" class="hidden">
+    <h2>Menu</h2>
+    <div>
+      <h3>Screen color</h3>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div>
+      <h3>Start over</h3>
+      <div class="row" id="reset-row"><button id="new-egg">New egg</button></div>
+      <div class="row hidden" id="confirm-row">
+        <p style="margin:0 0 6px">Your current slime will be gone for good. Start over?</p>
+        <button id="confirm-yes">Yes, new egg</button>
+        <button id="confirm-no">Cancel</button>
+      </div>
+    </div>
+    <div>
+      <h3>Admin</h3>
+      <label class="slider"><input type="checkbox" id="admin-toggle" style="flex:none"> Show admin controls</label>
+      <div class="row"><button id="open-gallery">View all assets</button></div>
+    </div>
+    <button class="close" id="menu-close">Close</button>
+  </div>
+</div>
+
+<p id="info"></p>
+<p id="mood"></p>
+
+<div id="game-ui" class="hidden">
+  <div class="stats admin-only">
+    <div class="stat"><span class="label">Hunger</span><div class="bar"><div class="fill" id="hunger"></div></div></div>
+    <div class="stat"><span class="label">Happy</span><div class="bar"><div class="fill" id="happy"></div></div></div>
+    <div class="stat"><span class="label">Energy</span><div class="bar"><div class="fill" id="energy"></div></div></div>
+    <div class="stat"><span class="label">Tidy</span><div class="bar"><div class="fill" id="tidy"></div></div></div>
+  </div>
+  <div style="text-align:center" id="actions">
+    <button id="feed">Feed</button>
+    <button id="play">Play</button>
+    <button id="sleep">Sleep</button>
+    <button id="clean">Clean</button>
+  </div>
+  <div style="text-align:center" id="food-menu" class="hidden">
+    <button data-food="berry">Berry</button>
+    <button data-food="cookie">Cookie</button>
+    <button id="food-back">Back</button>
+  </div>
+</div>
+
+<div id="admin" class="admin-only">
+  <h3>Admin</h3>
+  <label class="slider"><span>Hunger</span><input type="range" min="0" max="100" data-stat="hunger"></label>
+  <label class="slider"><span>Happy</span><input type="range" min="0" max="100" data-stat="happy"></label>
+  <label class="slider"><span>Energy</span><input type="range" min="0" max="100" data-stat="energy"></label>
+  <div class="row">
+    <button id="admin-poop">Poop now</button>
+    <button id="admin-spoil">Spoil food</button>
+  </div>
+</div>
+
+<div id="gallery" class="hidden">
+  <div class="gallery-head">
+    <h2>Asset gallery</h2>
+    <button id="gallery-close">Close</button>
+  </div>
+  <div class="gallery-colors">Slime color: <span id="gallery-swatches"></span></div>
+  <div id="gallery-body"></div>
+</div>
+
+<script>
+  // Dev-only URL options (not shown in the game):
+  //   ?reset            start over with a fresh egg
+  //   ?variant=bun      force what hatches (mochi, drop, bun)
+  //   ?color=teal       force the colour (moss, mint, lime, teal, sage, plum, rose, lilac)
+  //   ?speed=60         make time pass faster (60 = one minute per second)
+  const KEY = 'pixel-slime-v5';
+  const params = new URLSearchParams(location.search);
+  if (params.has('reset')) localStorage.removeItem(KEY);
+  const SPEED = Number(params.get('speed')) || 1;
+
+  // How much each stat drops per minute
+  const DECAY_PER_MIN = { hunger: 1.5, happy: 1.0, energy: 0.8 };
+  const TAPS_TO_HATCH = 5;
+
+  // Life stages. "until" is the age in minutes when the next stage starts.
+  const STAGES = [
+    { key: 'baby',  name: 'Baby',  scale: 0.6, until: 60 },
+    { key: 'child', name: 'Child', scale: 0.8, until: 60 * 24 },
+    { key: 'adult', name: 'Adult', scale: 1.0, until: Infinity }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const canvas = $('screen');
+  // let, so the asset gallery can point the drawing code at its own canvases
+  let ctx = canvas.getContext('2d');
+
+  // Fixed colours: outline, screen, and the pale egg / shine colour
+  const C = {
+    dark:  '#0f380f',
+    light: '#cadc9f',
+    egg:   '#e6efc4'
+  };
+
+  // Slime colours: all muted and slightly dusty, in the same retro-handheld family
+  const COLORS = {
+    moss:  { name: 'Moss',  body: '#8bac0f', shade: '#306230' },
+    mint:  { name: 'Mint',  body: '#9cc59a', shade: '#4d7a52' },
+    lime:  { name: 'Lime',  body: '#b5c43a', shade: '#6b7a1c' },
+    teal:  { name: 'Teal',  body: '#6fa89a', shade: '#2f5f55' },
+    sage:  { name: 'Sage',  body: '#a3b88c', shade: '#5c7046' },
+    plum:  { name: 'Plum',  body: '#a58fb0', shade: '#5e4a6b' },
+    rose:  { name: 'Rose',  body: '#c49aa6', shade: '#7a5060' },
+    lilac: { name: 'Lilac', body: '#a9a3c9', shade: '#5d5880' }
+  };
+
+  // ---- Settings (kept separate from the pet, so a new egg keeps them) -----
+  const SETTINGS_KEY = 'pixel-slime-settings';
+
+  // Blend two hex colours: t = 0 gives a, t = 1 gives b
+  function mix(a, b, t) {
+    const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const [x, y] = [n(a), n(b)];
+    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  }
+
+  // Screen colours: the classic screen, plus a pale tint of each slime colour
+  const BACKGROUNDS = { classic: { name: 'Classic', screen: '#cadc9f', page: '#9bbc0f' } };
+  for (const [key, c] of Object.entries(COLORS)) {
+    BACKGROUNDS[key] = { name: c.name, screen: mix(c.body, '#ffffff', 0.6), page: c.body };
+  }
+
+  let settings;
+  try { settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch {}
+  settings = settings || { bg: 'classic' };
+  if (settings.admin === undefined) settings.admin = true;
+  function applyAdmin() {
+    document.body.classList.toggle('hide-admin', !settings.admin);
+    $('admin-toggle').checked = settings.admin;
+  }
+  const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+
+  function applyBackground() {
+    const bg = BACKGROUNDS[settings.bg] || BACKGROUNDS.classic;
+    canvas.style.background = bg.screen;
+    $('menu').style.background = bg.screen;
+    document.body.style.background = bg.page;
+    document.querySelectorAll('.bar').forEach(b => { b.style.background = bg.screen; });
+    document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.bg === settings.bg));
+  }
+
+  const GRID = 64;
+  const GROUND = 52;         // row the pet and egg sit on
+  const WALK_SPEED = 0.012;   // grid cells per millisecond
+
+  const clamp = v => Math.max(0, Math.min(100, v));
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const pickKey = obj => { const k = Object.keys(obj); return k[Math.floor(Math.random() * k.length)]; };
+
+  // ---- Drawing helpers ---------------------------------------------------
+  function px(x, y, colour) {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x, y, 1, 1);
+  }
+
+  // Draw a small sprite from strings:
+  // '#' outline colour, 'o' shine, 'm' the slime's shade colour, '.' skip
+  function sprite(lines, x, y, extra = {}) {
+    const pal = { '#': C.dark, 'o': C.egg, 'm': COLORS[state.color].shade, ...extra };
+    lines.forEach((row, j) => {
+      [...row].forEach((ch, i) => { if (ch !== '.') px(x + i, y + j, pal[ch]); });
+    });
+  }
+
+  // Fill a shape (rows of [y, left, right]) with a dark outline.
+  // keep(x, y) can drop pixels, e.g. to split the egg along its crack.
+  function fillShape(rows, fill, keep = () => true) {
+    const mask = new Uint8Array(GRID * GRID);
+    const on = (x, y) => x >= 0 && y >= 0 && x < GRID && y < GRID && mask[y * GRID + x];
+    for (const [y, x0, x1] of rows) {
+      for (let x = x0; x <= x1; x++) {
+        if (x >= 0 && y >= 0 && x < GRID && y < GRID && keep(x, y)) mask[y * GRID + x] = 1;
+      }
+    }
+    for (let y = 0; y < GRID; y++) {
+      for (let x = 0; x < GRID; x++) {
+        if (!on(x, y)) continue;
+        const edge = !on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1);
+        px(x, y, edge ? C.dark : fill);
+      }
+    }
+  }
+
+  // Rows for a body: width per row comes from frac(t), t = 0 at top, 1 at bottom.
+  // lean shifts the upper rows sideways (the bottom stays planted).
+  function bodyRows(frac, cx, half, h, lean, bottom = GROUND) {
+    const top = bottom - h;
+    const rows = [];
+    for (let r = 0; r < h; r++) {
+      const t = (r + 0.5) / h;
+      const raw = half * frac(t);
+      if (raw < 0.3) continue;
+      const w = Math.round(raw);
+      const off = Math.round(lean * (1 - t));
+      rows.push([top + r, cx + off - w, cx + off + w]);
+    }
+    return rows;
+  }
+
+  // Contact shadow directly under the bottom row of a shape, so it sits on
+  // the ground: a darker row right under it and a fainter, wider row below.
+  function drawShadow(rows) {
+    const [, x0, x1] = rows[rows.length - 1];
+    ctx.fillStyle = C.dark;
+    ctx.globalAlpha = 0.3;
+    ctx.fillRect(x0 - 1, GROUND, x1 - x0 + 3, 1);
+    ctx.globalAlpha = 0.12;
+    ctx.fillRect(x0 - 3, GROUND, 2, 1);
+    ctx.fillRect(x1 + 2, GROUND, 2, 1);
+    ctx.fillRect(x0, GROUND + 1, x1 - x0 + 1, 1);
+    ctx.globalAlpha = 1;
+  }
+
+  // Draw a face from a spec. Eyes are placed by "gap": the distance from the
+  // centre to the inner edge of each eye. gapScale shrinks the face for a child.
+  // mouthMode: null for the normal mood mouth, or 'open' / 'shut' while eating
+  function drawFace(spec, gapScale, cx, eyeY, mood, mouthMode = null) {
+    const eye = spec.eyes[mood];
+    const ew = eye.s[0].length;
+    const eg = Math.round(eye.gap * gapScale);
+    const ey = eyeY + (eye.dy || 0);
+    sprite(eye.s, cx - eg - ew + 1, ey);
+    sprite(eye.s, cx + eg, ey);
+
+    const b = spec.blush;
+    const bw = b.s[0].length;
+    const bg = Math.round(b.gap * gapScale);
+    sprite(b.s, cx - bg - bw + 1, eyeY + b.dy);
+    sprite(b.s, cx + bg, eyeY + b.dy);
+
+    const m = mouthMode ? spec.eat[mouthMode] : spec.mouth[mood];
+    sprite(m, cx - Math.floor(m[0].length / 2), eyeY + spec.mouthDy);
+  }
+
+  // Baby mouths are shared by all three slimes
+  const BABY_MOUTH = { happy: ['#.#', '.#.'], sad: ['.#.', '#.#'], sleepy: ['#'] };
+  // Eating mouths: wide open before a bite, a flat line when it chomps shut
+  const BABY_EAT = { open: ['###', '###'], shut: ['###'] };
+
+  // ---- The three slimes --------------------------------------------------
+  // Each has its own body shape, an adult face (also used, slightly closer
+  // together, for the child) and a smaller baby face.
+  const VARIANTS = {
+
+    // Mochi: short, wide and soft, with wide-set round eyes and a cat mouth
+    mochi: {
+      name: 'Mochi',
+      h: 18, half: 15, eyeAt: 0.36, shineAt: 0.2,
+      frac: t => Math.pow(Math.sqrt(Math.max(0, 1 - (1 - t) ** 2)), 0.6)
+                 * (t > 0.85 ? 1 - 0.12 * ((t - 0.85) / 0.15) ** 2 : 1),
+      face: {
+        eyes: {
+          happy:  { s: ['.##.', '#o##', '####', '####', '.##.'], gap: 5 },
+          sad:    { s: ['.##.', '#o##', '####', '####', '.##.'], gap: 5 },
+          sleepy: { s: ['####'], gap: 5, dy: 3 }
+        },
+        blush: { s: ['m.m', '.m.'], gap: 10, dy: 5 },
+        mouth: { happy: ['#.#.#', '.#.#.'], sad: ['.###.', '#...#'], sleepy: ['..#..', '.#.#.', '..#..'] },
+        eat: { open: ['#####', '##m##', '.###.'], shut: ['.###.'] },
+        mouthDy: 4
+      },
+      baby: {
+        eyes: {
+          happy:  { s: ['o#', '##'], gap: 3 },
+          sad:    { s: ['o#', '##'], gap: 3 },
+          sleepy: { s: ['##'], gap: 3, dy: 1 }
+        },
+        blush: { s: ['m'], gap: 6, dy: 2 },
+        mouth: BABY_MOUTH,
+        eat: BABY_EAT,
+        mouthDy: 3
+      }
+    },
+
+    // Drop: a tall teardrop with a pointed tip, tall oval eyes and a small mouth
+    drop: {
+      name: 'Drop',
+      h: 26, half: 11, eyeAt: 0.55, shineAt: 0.4,
+      frac: t => {
+        const upper = Math.pow(Math.min(1, t / 0.6), 0.85);
+        const b = Math.max(0, (t - 0.6) / 0.45);
+        return upper * Math.sqrt(Math.max(0, 1 - b * b));
+      },
+      face: {
+        eyes: {
+          happy:  { s: ['o#', '##', '##', '##'], gap: 4 },
+          sad:    { s: ['o#', '##', '##', '##'], gap: 4 },
+          sleepy: { s: ['##'], gap: 4, dy: 3 }
+        },
+        blush: { s: ['mm'], gap: 7, dy: 4 },
+        mouth: { happy: ['#.#', '.#.'], sad: ['.#.', '#.#'], sleepy: ['.#.'] },
+        eat: { open: ['#####', '##m##', '.###.'], shut: ['###'] },
+        mouthDy: 5
+      },
+      baby: {
+        eyes: {
+          happy:  { s: ['o#', '##', '##'], gap: 2 },
+          sad:    { s: ['o#', '##', '##'], gap: 2 },
+          sleepy: { s: ['##'], gap: 2, dy: 2 }
+        },
+        blush: { s: ['m'], gap: 4, dy: 3 },
+        mouth: BABY_MOUTH,
+        eat: BABY_EAT,
+        mouthDy: 3
+      }
+    },
+
+    // Bun: a round ball with a sprout on top, ^ ^ eyes when happy
+    bun: {
+      name: 'Bun',
+      h: 22, half: 12, eyeAt: 0.45, shineAt: 0.2,
+      frac: t => {
+        const d = t < 0.5 ? (0.5 - t) / 0.5 : (t - 0.5) / 0.58;
+        return Math.sqrt(Math.max(0, 1 - d * d));
+      },
+      face: {
+        eyes: {
+          happy:  { s: ['..#..', '.#.#.', '#...#'], gap: 4 },
+          sad:    { s: ['.##.', '#o##', '####', '.##.'], gap: 5 },
+          sleepy: { s: ['#...#', '.###.'], gap: 4, dy: 1 }
+        },
+        blush: { s: ['m.m', '.m.'], gap: 8, dy: 4 },
+        mouth: { happy: ['###', '.#.'], sad: ['.#.', '#.#'], sleepy: ['.#.'] },
+        eat: { open: ['#####', '##m##', '.###.'], shut: ['###'] },
+        mouthDy: 4
+      },
+      baby: {
+        eyes: {
+          happy:  { s: ['.#.', '#.#'], gap: 2 },
+          sad:    { s: ['o#', '##'], gap: 2 },
+          sleepy: { s: ['###'], gap: 2, dy: 1 }
+        },
+        blush: { s: ['m'], gap: 5, dy: 2 },
+        mouth: BABY_MOUTH,
+        eat: BABY_EAT,
+        mouthDy: 3
+      },
+      // The sprout sits on top of the head and sways with the lean
+      extra(cx, top, lean, stage) {
+        const x = cx + Math.round(lean);
+        if (stage === 'baby') sprite(['m.m', '.#.'], x - 1, top - 2);
+        else sprite(['##.##', 'mm#mm', '..#..', '..#..'], x - 2, top - 4);
+      }
+    }
+  };
+
+  // ---- State -------------------------------------------------------------
+  // What will hatch is decided when the egg is laid (the egg's spots hint
+  // at the colour), but it stays a surprise until it hatches.
+  function newState() {
+    const v = params.get('variant'), c = params.get('color');
+    return {
+      phase: 'egg', taps: 0,
+      variant: VARIANTS[v] ? v : pickKey(VARIANTS),
+      color: COLORS[c] ? c : pickKey(COLORS),
+      stage: 'baby', bornAt: null,
+      leftovers: [], poops: [], digest: [],
+      hunger: 100, happy: 100, energy: 100,
+      lastSeen: Date.now()
+    };
+  }
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
+  }
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  }
+
+  let state = load() || newState();
+  state.leftovers = state.leftovers || [];
+  state.poops = state.poops || [];
+  state.digest = state.digest || [];
+  let hatchStart = null;      // set while the hatching animation plays
+  let grow = null;            // { start, from } while the growing animation plays
+  let announce = { text: '', until: 0 };
+
+  function say(text, ms = 4000) { announce = { text, until: Date.now() + ms }; }
+
+  const stageInfo = key => STAGES.find(s => s.key === key);
+  const ageMinutes = () => (Date.now() - state.bornAt) * SPEED / 60000;
+  function stageForAge(min) {
+    return STAGES.find(s => min < s.until).key;
+  }
+
+  // Make the pet "live" while the page was closed, and grow it when it's time
+  function applyElapsedTime() {
+    const now = Date.now();
+    if (state.phase === 'pet') {
+      const minutes = (now - state.lastSeen) * SPEED / 60000;
+      for (const stat of Object.keys(DECAY_PER_MIN)) {
+        state[stat] = clamp(state[stat] - DECAY_PER_MIN[stat] * minutes);
+      }
+      // Living in a mess makes it unhappy faster
+      state.happy = clamp(state.happy - 0.4 * messCount() * minutes);
+
+      // Meals turn into poops after a while
+      const due = state.digest.filter(t => t <= now);
+      state.digest = state.digest.filter(t => t > now);
+      for (const _ of due) if (messCount() < MAX_MESS) addPoop();
+      const next = stageForAge(ageMinutes());
+      if (next !== state.stage && hatchStart === null) {
+        grow = { start: performance.now(), from: state.stage };
+        state.stage = next;
+        const name = VARIANTS[state.variant].name;
+        say(next === 'adult' ? 'Your ' + name + ' is all grown up!' : 'Your ' + name + ' grew bigger!');
+      }
+    }
+    state.lastSeen = now;
+  }
+
+  function currentMood() {
+    if (state.energy < 30) return 'sleepy';
+    if (tidiness() < 50) return 'sad';
+    if (state.happy >= 50 && state.hunger >= 30) return 'happy';
+    return 'sad';
+  }
+
+  // ---- Actions -----------------------------------------------------------
+  // ---- Food --------------------------------------------------------------
+  // Healthy food fills more and cheers a little; treats fill less and cheer
+  // more. Play (+20 happy) is still the best way to cheer it up.
+  // Frames show the food getting smaller with each bite.
+  const FOODS = {
+    berry: {
+      hunger: 30, happy: 5, hearts: 1, say: 'Yum! That hit the spot.',
+      pal: { r: '#8a4f7d', l: '#5c7046' },
+      frames: [
+        ['.ll..', '..#..', '.###.', '#orr#', '#rrr#', '.###.'],
+        ['.##..', '#or#.', '#rrr#', '.###.'],
+        ['#r#..', '.#...'],
+        []
+      ]
+    },
+    cookie: {
+      hunger: 12, happy: 12, hearts: 2, say: 'Sweet! A treat!',
+      pal: { c: '#c9a26b', k: '#5a3e2b' },
+      frames: [
+        ['.#####.', '#cckcc#', '#kcccc#', '#ccckc#', '.#####.'],
+        ['.####..', '#cckc#.', '#kcc#..', '#ccck#.', '.####..'],
+        ['.##....', '#cc#...', '#kc#...', '#cc#...', '.##....'],
+        []
+      ]
+    }
+  };
+  const FULL_AT = 90;           // won't eat when hunger is this full
+  const AUTO_EAT_BELOW = 60;    // eats leftover food on its own when this hungry
+  const SPOIL_MIN = 45;         // leftover food spoils after this many minutes
+  const POOP_MIN = [20, 40];    // a poop shows up this many minutes after a meal
+  const MAX_MESS = 6;           // no more poops once there's this much on screen
+
+  // Spoiled food keeps its shape but turns a murky colour
+  const SPOILED_PAL = {
+    berry:  { r: '#6b6a4a', l: '#4f4f36' },
+    cookie: { c: '#8f8a5a', k: '#4a4a2a' }
+  };
+  // A stacked swirl: dark rows between the tiers read as the grooves
+  const POOP = [
+    '....#....',
+    '...#p#...',
+    '..#ppp#..',
+    '..#####..',
+    '.#poppp#.',
+    '.#######.',
+    '#ppppppp#',
+    '#########'
+  ];
+  const POOP_PAL = { p: '#8a6a48', o: '#b89a74' };
+
+  const minutesSince = t => (Date.now() - t) * SPEED / 60000;
+  const isSpoiled = item => minutesSince(item.at) >= SPOIL_MIN;
+  function tidiness() {
+    const spoiled = state.leftovers.filter(isSpoiled).length;
+    return clamp(100 - 22 * state.poops.length - 25 * spoiled);
+  }
+  function messCount() {
+    return state.poops.length + state.leftovers.filter(isSpoiled).length;
+  }
+
+  // Pick a spot on the ground that isn't on top of something else
+  function freeSpot() {
+    const taken = [...state.poops, ...state.leftovers].map(i => i.x);
+    let best = 32, bestGap = -1;
+    for (let i = 0; i < 12; i++) {
+      const x = 8 + Math.round(Math.random() * 48);
+      const gap = Math.min(99, ...taken.map(t => Math.abs(t - x)));
+      if (gap > bestGap) { best = x; bestGap = gap; }
+    }
+    return best;
+  }
+  function addPoop() {
+    state.poops.push({ x: freeSpot(), at: Date.now() });
+  }
+  const HEART = ['.#.#.', '#####', '.###.', '..#..'];
+  const HEART_PAL = { '#': '#a8506c' };
+
+  let particles = [];           // crumbs and hearts
+
+  function showFoodMenu(on) {
+    $('actions').classList.toggle('hidden', on);
+    $('food-menu').classList.toggle('hidden', !on);
+  }
+  function setBusy(busy) {
+    document.querySelectorAll('#actions button, #food-menu button').forEach(b => { b.disabled = busy; });
+  }
+
+  $('feed').onclick = () => showFoodMenu(true);
+  $('food-back').onclick = () => showFoodMenu(false);
+  document.querySelectorAll('[data-food]').forEach(b => {
+    b.onclick = () => { showFoodMenu(false); startFeed(b.dataset.food); };
+  });
+
+  function startFeed(key) {
+    applyElapsedTime();
+    setBusy(true);
+    // Drop the food on the side of the slime that has more room.
+    // If it's full, it will refuse and the food stays on the ground.
+    const dir = pet.x >= 32 ? -1 : 1;
+    const taken = [...state.poops, ...state.leftovers].map(i => i.x);
+    const candidates = [16, 22, 10, 28].flatMap(d => [pet.x + dir * d, pet.x - dir * d])
+      .map(x => Math.round(Math.max(8, Math.min(56, x))));
+    const fx = candidates.find(x => taken.every(t => Math.abs(t - x) >= 9)) ?? candidates[0];
+    pet.action = { kind: 'feed', food: key, stage: 'drop', t0: performance.now(),
+                   fx, fy: -45, vy: 0, bounced: false, bites: 0, side: 1,
+                   refuse: state.hunger >= FULL_AT };
+  }
+
+  function spawnCrumbs(a) {
+    const colours = Object.values(FOODS[a.food].pal);
+    for (let i = 0; i < 3; i++) {
+      particles.push({ kind: 'crumb', x: a.fx, y: GROUND - 3,
+        vx: (Math.random() - 0.5) * 0.04, vy: -0.03 - Math.random() * 0.03,
+        colour: colours[i % colours.length], life: 600, age: 0 });
+    }
+  }
+  function spawnHearts(n, top) {
+    for (let i = 0; i < n; i++) {
+      particles.push({ kind: 'heart', x: pet.x - 2 + (i - (n - 1) / 2) * 7, y: top - 6 - i * 3,
+        vx: 0, vy: -0.008, life: 1200, age: -i * 200 });
+    }
+  }
+
+  function spawnSparkles(x) {
+    for (let i = 0; i < 4; i++) {
+      particles.push({ kind: 'sparkle', x: x - 3 + Math.random() * 6, y: GROUND - 2 - Math.random() * 6,
+        vx: 0, vy: -0.01, life: 500, age: -i * 60 });
+    }
+  }
+
+  function updateParticles(dt) {
+    for (const p of particles) {
+      p.age += dt;
+      if (p.age < 0) continue;
+      if (p.kind === 'crumb') {
+        p.vy += 0.0004 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.y >= GROUND - 1) { p.y = GROUND - 1; p.vx = 0; p.vy = 0; }
+      } else {
+        p.y += p.vy * dt;
+      }
+    }
+    particles = particles.filter(p => p.age < p.life);
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      if (p.age < 0) continue;
+      // blink out at the end of their life
+      if (p.life - p.age < 250 && Math.floor(p.age / 60) % 2) continue;
+      if (p.kind === 'crumb') px(Math.round(p.x), Math.round(p.y), p.colour);
+      else if (p.kind === 'sparkle') sprite(['.o.', 'ooo', '.o.'], Math.round(p.x) - 1, Math.round(p.y) - 1);
+      else sprite(HEART, Math.round(p.x), Math.round(p.y), HEART_PAL);
+    }
+  }
+
+  // Wavy stink lines above something smelly
+  function drawStink(x, y, time) {
+    const phase = Math.floor(time / 300) % 2;
+    ctx.globalAlpha = 0.55;
+    for (const sx of [x - 2, x + 2]) {
+      for (let i = 0; i < 4; i++) px(sx + ((i + phase) % 2), y - i, C.dark);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function groundShadow(x, w) {
+    ctx.fillStyle = C.dark;
+    ctx.globalAlpha = 0.3;
+    ctx.fillRect(x, GROUND, w, 1);
+    ctx.globalAlpha = 1;
+  }
+
+  // Leftover food (fresh or spoiled) and poops, drawn behind the slime
+  function drawMesses(time) {
+    for (const item of state.leftovers) {
+      const f = FOODS[item.food];
+      const frame = f.frames[0];
+      const w = frame[0].length;
+      const x = item.x - Math.floor(w / 2);
+      const y = GROUND - frame.length;
+      groundShadow(x, w);
+      if (isSpoiled(item)) {
+        sprite(frame, x, y, { ...f.pal, ...SPOILED_PAL[item.food], o: SPOILED_PAL[item.food][Object.keys(f.pal)[0]] });
+        drawStink(item.x, y - 2, time);
+        // A fly buzzing around it
+        const ang = time / 140;
+        px(Math.round(item.x + 5 * Math.cos(ang)), Math.round(y - 4 + 2 * Math.sin(ang * 1.7)), C.dark);
+      } else {
+        sprite(frame, x, y, f.pal);
+      }
+    }
+    for (const p of state.poops) {
+      const x = p.x - 4, y = GROUND - POOP.length;
+      groundShadow(x, 9);
+      sprite(POOP, x, y, POOP_PAL);
+      drawStink(p.x, y - 2, time + p.x * 37);
+    }
+  }
+
+  function drawSweep(time) {
+    const a = pet.action;
+    if (!a || a.kind !== 'clean') return;
+    for (let y = 0; y < GRID; y++) {
+      const x = Math.round(a.sweepX + Math.sin(y / 3 + time / 60));
+      px(x, y, C.dark);
+      px(x + 1, y, C.egg);
+      px(x + 2, y, C.egg);
+    }
+  }
+
+  function drawFood() {
+    const a = pet.action;
+    if (!a || a.kind !== 'feed' || a.stage === 'happy') return;
+    const f = FOODS[a.food];
+    const frame = f.frames[Math.min(a.bites, f.frames.length - 1)];
+    if (!frame.length) return;
+    const w = Math.max(...frame.map(r => r.length));
+    const y = GROUND - frame.length + Math.round(a.fy);
+    if (a.fy > -3) {
+      ctx.fillStyle = C.dark;
+      ctx.globalAlpha = 0.3;
+      ctx.fillRect(a.fx - Math.floor(w / 2), GROUND, w, 1);
+      ctx.globalAlpha = 1;
+    }
+    sprite(frame, a.fx - Math.floor(w / 2), y, f.pal);
+  }
+  $('play').onclick = () => { state.happy = clamp(state.happy + 20); state.energy = clamp(state.energy - 10); tick(); };
+  $('clean').onclick = () => {
+    applyElapsedTime();
+    setBusy(true);
+    pet.action = { kind: 'clean', t0: performance.now(), sweepX: GRID + 2, cleaned: 0 };
+  };
+  $('sleep').onclick = () => { state.energy = clamp(state.energy + 40); tick(); };
+
+  canvas.onclick = () => {
+    if (state.phase !== 'egg') return;
+    state.taps++;
+    egg.amp = 2.5;
+    if (state.taps >= TAPS_TO_HATCH) hatch();
+    save();
+    renderUI();
+  };
+
+  function hatch() {
+    state.phase = 'pet';
+    state.stage = 'baby';
+    state.bornAt = state.lastSeen = Date.now();
+    // Newborns come out hungry
+    state.hunger = 20;
+    state.happy = 70;
+    state.energy = 80;
+    hatchStart = performance.now();
+    say('A baby ' + COLORS[state.color].name + ' ' + VARIANTS[state.variant].name + ' hatched! It looks hungry.', 5000);
+  }
+
+  // ---- Menu --------------------------------------------------------------
+  function showConfirm(on) {
+    $('reset-row').classList.toggle('hidden', on);
+    $('confirm-row').classList.toggle('hidden', !on);
+  }
+  function openMenu(open) {
+    $('menu').classList.toggle('hidden', !open);
+    showConfirm(false);
+    syncSliders();
+  }
+
+  // Admin: sliders set the stats directly; buttons force a mess for testing
+  function syncSliders() {
+    document.querySelectorAll('[data-stat]').forEach(r => {
+      if (document.activeElement !== r) r.value = Math.round(state[r.dataset.stat]);
+    });
+  }
+  document.querySelectorAll('[data-stat]').forEach(r => {
+    r.oninput = () => { state[r.dataset.stat] = Number(r.value); save(); renderUI(); };
+  });
+  $('admin-poop').onclick = () => {
+    if (state.phase === 'pet') { addPoop(); save(); renderUI(); }
+  };
+  $('admin-spoil').onclick = () => {
+    if (state.phase !== 'pet') return;
+    if (!state.leftovers.length) state.leftovers.push({ food: 'berry', x: freeSpot(), at: Date.now() });
+    const old = Date.now() - (SPOIL_MIN * 60000 / SPEED) - 1000;
+    state.leftovers.forEach(i => { i.at = old; });
+    save();
+    renderUI();
+  };
+
+  for (const [key, bg] of Object.entries(BACKGROUNDS)) {
+    const s = document.createElement('button');
+    s.className = 'swatch';
+    s.dataset.bg = key;
+    s.title = bg.name;
+    s.style.background = bg.page;
+    s.style.boxShadow = 'inset 0 0 0 6px ' + bg.page + ', inset 0 0 0 30px ' + bg.screen;
+    s.onclick = () => { settings.bg = key; saveSettings(); applyBackground(); };
+    $('swatches').appendChild(s);
+  }
+
+  $('admin-toggle').onchange = e => { settings.admin = e.target.checked; saveSettings(); applyAdmin(); };
+
+  $('menu-btn').onclick = () => openMenu($('menu').classList.contains('hidden'));
+  $('menu-close').onclick = () => openMenu(false);
+  $('new-egg').onclick = () => showConfirm(true);
+  $('confirm-no').onclick = () => showConfirm(false);
+  $('confirm-yes').onclick = () => {
+    state = newState();
+    hatchStart = null;
+    grow = null;
+    announce = { text: '', until: 0 };
+    pet.x = pet.targetX = 32;
+    pet.action = null;
+    pet.y = 0;
+    particles = [];
+    setBusy(false);
+    showFoodMenu(false);
+    save();
+    openMenu(false);
+    renderUI();
+  };
+
+  // ---- UI ----------------------------------------------------------------
+  function renderUI() {
+    const isPet = state.phase === 'pet';
+    $('game-ui').classList.toggle('hidden', !isPet || hatchStart !== null);
+    canvas.classList.toggle('tappable', !isPet);
+
+    if (!isPet) {
+      $('info').textContent = 'An egg';
+      const left = TAPS_TO_HATCH - state.taps;
+      $('mood').textContent = state.taps === 0 ? 'Tap the egg to hatch it' : 'Something is moving... (' + left + ')';
+      return;
+    }
+
+    $('info').textContent = COLORS[state.color].name + ' ' + VARIANTS[state.variant].name +
+      ' · ' + stageInfo(state.stage).name;
+
+    $('hunger').style.width = state.hunger + '%';
+    $('happy').style.width = state.happy + '%';
+    $('energy').style.width = state.energy + '%';
+    $('tidy').style.width = tidiness() + '%';
+    syncSliders();
+
+    if (Date.now() < announce.until) {
+      $('mood').textContent = announce.text;
+      return;
+    }
+    const worst = Object.entries({ hunger: state.hunger, happy: state.happy, energy: state.energy, tidy: tidiness() })
+      .sort((a, b) => a[1] - b[1])[0];
+    const lines = { hunger: "I'm starving...", happy: "I'm bored...", energy: 'So sleepy...', tidy: "It's getting stinky in here..." };
+    $('mood').textContent = worst[1] < 50 && worst[0] === 'tidy' ? lines.tidy
+                          : worst[1] < 30 ? lines[worst[0]] : 'Feeling good!';
+  }
+
+  // ---- Egg ---------------------------------------------------------------
+  const EGG = {
+    h: 28, half: 11,
+    frac: t => {
+      const d = t < 0.58 ? (0.58 - t) / 0.58 : (t - 0.58) / 0.42;
+      return Math.sqrt(Math.max(0, 1 - d * d));
+    }
+  };
+  const EGG_TOP = GROUND - EGG.h;
+  const CRACK_ROW = EGG_TOP + 13;
+  const egg = { amp: 0, nextIdle: 0 };
+
+  // The crack is a zigzag across the middle of the egg
+  const crackY = x => CRACK_ROW + [0, 1, 2, 1][((x - 32) % 4 + 4) % 4];
+  const rowOffset = (y, lean) => Math.round(lean * (1 - (y - EGG_TOP + 0.5) / EGG.h));
+
+  // part: 'all', 'top' (above the crack) or 'bottom'; dx/dy move the piece
+  function drawEgg(lean, part = 'all', dx = 0, dy = 0, cracks = 0) {
+    const rows = bodyRows(EGG.frac, 32, EGG.half, EGG.h, lean)
+      .map(([y, a, b]) => [y + dy, a + dx, b + dx]);
+    if (part === 'all') drawShadow(rows);
+    const keep = (x, y) => {
+      if (part === 'all') return true;
+      const ox = x - dx - rowOffset(y - dy, lean);
+      const above = (y - dy) < crackY(ox);
+      return part === 'top' ? above : !above;
+    };
+    fillShape(rows, C.egg, keep);
+
+    // Spots in the colour of what's inside
+    const spots = [[-5, 7], [-4, 7], [-5, 8], [4, 11], [5, 11], [4, 12], [5, 12], [-2, 19], [-1, 19], [-2, 20]];
+    for (const [sx, sy] of spots) {
+      const y = EGG_TOP + sy;
+      const above = y < crackY(32 + sx);
+      if (part === 'top' && !above) continue;
+      if (part === 'bottom' && above) continue;
+      px(32 + sx + rowOffset(y, lean) + dx, y + dy, COLORS[state.color].body);
+    }
+
+    // Cracks grow outward from the middle with each tap
+    if (part === 'all' && cracks > 0) {
+      const reach = cracks * 3;
+      for (let x = 32 - reach; x <= 32 + reach; x++) {
+        const y = crackY(x);
+        const t = (y - EGG_TOP + 0.5) / EGG.h;
+        if (Math.abs(x - 32) < EGG.half * EGG.frac(t)) px(x + rowOffset(y, lean), y, C.dark);
+      }
+    }
+  }
+
+  function updateEgg(time, dt) {
+    if (time > egg.nextIdle) {
+      egg.amp = Math.max(egg.amp, 0.9 + state.taps * 0.3);   // wobbles more as it gets closer
+      egg.nextIdle = time + 2200 + Math.random() * 2000;
+    }
+    egg.amp *= Math.exp(-dt / 350);
+  }
+
+  // ---- Pet movement ------------------------------------------------------
+  // sx / sy: stretch factors. lean: how far the top tilts toward travel.
+  // y: how high it is off the ground (for hops). action: what it's busy doing.
+  // mood: a temporary face that overrides its real mood.
+  const pet = { x: 32, targetX: 32, nextMoveAt: 0, sx: 1, sy: 1, lean: 0, y: 0, action: null, mood: null, mouth: null };
+
+  // Runs the current action. Returns true if the action set the body's shape
+  // itself this frame (so the normal walking/idle shape is skipped).
+  function updateAction(time, dt, v, scale) {
+    const a = pet.action;
+    const t = time - a.t0;
+
+    if (a.kind === 'refuse') {
+      // Shake its head "no"
+      pet.mood = 'sad';
+      pet.targetX = pet.x;
+      pet.lean = Math.sin(t / 60) * 2.2 * Math.max(0, 1 - t / 1000);
+      pet.sx += (1 - pet.sx) * 0.2;
+      pet.sy += (1 - pet.sy) * 0.2;
+      if (t > 1000) endAction(time);
+      return true;
+    }
+
+    if (a.kind === 'clean') {
+      // A wave sweeps from right to left, washing away anything it passes
+      pet.targetX = pet.x;
+      a.sweepX = GRID + 2 - t * 0.075;
+      const before = state.poops.length + state.leftovers.length;
+      const washed = i => i.x + 4 > a.sweepX;
+      for (const item of [...state.poops, ...state.leftovers].filter(washed)) spawnSparkles(item.x);
+      state.poops = state.poops.filter(i => !washed(i));
+      state.leftovers = state.leftovers.filter(i => !washed(i));
+      a.cleaned += before - state.poops.length - state.leftovers.length;
+      if (a.sweepX < -4) {
+        if (a.cleaned) {
+          state.happy = clamp(state.happy + 5);
+          say('All clean!', 2500);
+          pet.action = { kind: 'feed', stage: 'happy', t0: time };
+        } else {
+          say('Already spotless!', 2000);
+          endAction(time);
+        }
+        save();
+        renderUI();
+      }
+      return false;
+    }
+
+    // Feeding
+    if (a.stage === 'drop') {
+      // Food falls, bounces once, and settles. The slime waits and watches.
+      a.vy += 0.0006 * dt;
+      a.fy = Math.min(0, a.fy + a.vy * dt);
+      if (a.fy === 0 && a.vy > 0) {
+        if (!a.bounced) { a.bounced = true; a.vy = -0.07; }
+        else if (a.refuse) {
+          // Not hungry: leave it on the ground and shake its head
+          state.leftovers.push({ food: a.food, x: a.fx, at: Date.now() });
+          pet.action = { kind: 'refuse', t0: time };
+          say("I'm full! I'll save it for later.", 2500);
+          save();
+          renderUI();
+          return false;
+        }
+        else a.stage = 'walk';
+      }
+      pet.targetX = pet.x;
+      return false;
+    }
+
+    if (a.stage === 'walk') {
+      // Hurry over and stop right beside the food
+      a.side = Math.sign(pet.x - a.fx) || 1;
+      pet.targetX = a.fx + a.side * (Math.round(v.half * scale) + 3);
+      if (Math.abs(pet.targetX - pet.x) < 6) pet.mouth = 'open';
+      if (Math.abs(pet.targetX - pet.x) < 0.1) { a.stage = 'eat'; a.t0 = time; }
+      return false;
+    }
+
+    if (a.stage === 'eat') {
+      // Three chomps: squash down and lunge toward the food each time
+      const CHOMP = 420, BITES = 3;
+      const k = Math.floor(t / CHOMP), c = (t % CHOMP) / CHOMP;
+      pet.mood = 'happy';
+      if (k < BITES) {
+        if (c > 0.25 && a.bites <= k) { a.bites = k + 1; spawnCrumbs(a); }
+        // Mouth: open wide, snap shut on the bite, then chew (shut / smile)
+        pet.mouth = c < 0.22 ? 'open'
+                  : c < 0.5 ? 'shut'
+                  : Math.floor((c - 0.5) / 0.12) % 2 ? 'shut' : null;
+        const squeeze = c < 0.4 ? Math.sin(Math.PI * c / 0.4) : 0;
+        pet.sy = 1 - 0.14 * squeeze;
+        pet.sx = 1 + 0.1 * squeeze;
+        pet.lean = -a.side * (1 + 2 * squeeze) * scale;
+        return true;
+      }
+      // Finished: apply the food's effects and celebrate
+      const f = FOODS[a.food];
+      state.hunger = clamp(state.hunger + f.hunger);
+      state.happy = clamp(state.happy + f.happy);
+      const [lo, hi] = POOP_MIN;
+      state.digest.push(Date.now() + (lo + Math.random() * (hi - lo)) * 60000 / SPEED);
+      say(f.say, 2500);
+      spawnHearts(f.hearts, GROUND - v.h * scale);
+      a.stage = 'happy';
+      a.t0 = time;
+      tick();
+      return true;
+    }
+
+    if (a.stage === 'happy') {
+      // A big hop and a little hop
+      pet.mood = 'happy';
+      pet.y = t < 450 ? 5 * scale * Math.sin(Math.PI * t / 450)
+            : t < 750 ? 2 * scale * Math.sin(Math.PI * (t - 450) / 300) : 0;
+      const air = pet.y > 0.5;
+      pet.sy += ((air ? 1.1 : 1) - pet.sy) * 0.3;
+      pet.sx += ((air ? 0.92 : 1) - pet.sx) * 0.3;
+      pet.lean += (0 - pet.lean) * 0.2;
+      if (t > 950) endAction(time);
+      return true;
+    }
+    return false;
+  }
+
+  function endAction(time) {
+    pet.action = null;
+    pet.y = 0;
+    pet.targetX = pet.x;
+    pet.nextMoveAt = time + 1500;
+    setBusy(false);
+  }
+
+  function updatePet(time, dt) {
+    const v = VARIANTS[state.variant];
+    const scale = stageInfo(state.stage).scale;
+    const margin = Math.round(v.half * scale * 1.25) + 3;
+    pet.mood = null;
+    pet.mouth = null;
+
+    let speed = WALK_SPEED;
+    if (pet.action) {
+      if (updateAction(time, dt, v, scale)) return;
+      speed = WALK_SPEED * 1.6;
+    } else if (state.hunger < AUTO_EAT_BELOW && state.leftovers.some(i => !isSpoiled(i))) {
+      // Hungry again, and there's still good food on the ground: go eat it
+      const item = state.leftovers.find(i => !isSpoiled(i));
+      state.leftovers = state.leftovers.filter(i => i !== item);
+      pet.action = { kind: 'feed', food: item.food, stage: 'walk', t0: time,
+                     fx: item.x, fy: 0, vy: 0, bounced: true, bites: 0, side: 1 };
+      setBusy(true);
+      return;
+    } else if (time > pet.nextMoveAt) {
+      pet.targetX = Math.random() < 0.35 ? pet.x : margin + Math.random() * (GRID - 2 * margin);
+      pet.nextMoveAt = time + 3000 + Math.random() * 5000;
+    }
+
+    const dx = pet.targetX - pet.x;
+    const moving = Math.abs(dx) > 0.05;
+    if (moving) pet.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * dt);
+    const dir = moving ? Math.sign(dx) : 0;
+
+    // Idle: barely-there breathing. Moving: stretch wide, squish down, lean in.
+    const breath = Math.sin(time / 1600) * 0.012;
+    const k = 1 - Math.exp(-dt / 150);
+    pet.sx += ((moving ? 1.2 : 1 + breath) - pet.sx) * k;
+    pet.sy += ((moving ? 0.84 : 1 - breath) - pet.sy) * k;
+    pet.lean += (dir * 2 * scale - pet.lean) * k;
+  }
+
+  function drawPet(stageKey) {
+    const v = VARIANTS[state.variant];
+    const col = COLORS[state.color];
+    const scale = stageInfo(stageKey).scale;
+    const cx = Math.round(pet.x);
+    const half = v.half * scale * pet.sx;
+    const h = Math.max(3, Math.round(v.h * scale * pet.sy));
+    const bottom = GROUND - Math.round(pet.y);
+    const top = bottom - h;
+    const rows = bodyRows(v.frac, cx, half, h, pet.lean, bottom);
+
+    drawShadow(rows);
+
+    if (v.extra) v.extra(cx, rows[0][0], pet.lean, stageKey);
+    fillShape(rows, col.body);
+
+    // Shine just inside the upper-left edge (smaller on a baby)
+    const i = Math.min(rows.length - 2, Math.round(rows.length * v.shineAt));
+    px(rows[i][1] + 2, rows[i][0], C.egg);
+    if (stageKey !== 'baby') {
+      px(rows[i][1] + 3, rows[i][0], C.egg);
+      px(rows[i + 1][1] + 2, rows[i + 1][0], C.egg);
+    }
+
+    // Face: placed relative to this body's height and lean, so it always fits
+    const eyeY = top + Math.round(h * v.eyeAt);
+    const eyeT = (eyeY - top) / h;
+    const faceCx = cx + Math.round(pet.lean * (1 - eyeT));
+    const mood = pet.mood || currentMood();
+    if (stageKey === 'baby') drawFace(v.baby, 1, faceCx, eyeY, mood, pet.mouth);
+    else drawFace(v.face, stageKey === 'child' ? 0.8 : 1, faceCx, eyeY, mood, pet.mouth);
+  }
+
+  // ---- Hatching animation ------------------------------------------------
+  const easeOutBack = p => 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;
+
+  function drawHatching(t) {
+    if (t < 350) {
+      // Big shake before it breaks
+      drawEgg(Math.sin(t / 25) * 2, 'all', 0, 0, TAPS_TO_HATCH);
+      return;
+    }
+    const s = t - 350;
+
+    // Baby pops up out of the shell
+    const p = clamp01(s / 600);
+    pet.sy = 0.3 + 0.7 * easeOutBack(p);
+    pet.sx = 1 / Math.sqrt(pet.sy);
+    pet.lean = 0;
+    pet.x = 32;
+    // Lift it above the shell's rim, then let it settle as the shell sinks away
+    pet.y = s < 900 ? 10 * easeOutBack(p) : 10 * Math.max(0, 1 - (s - 900) / 400);
+    drawPet('baby');
+
+    // Bottom half of the shell stays in front for a moment, then sinks away
+    if (s < 1300) drawEgg(0, 'bottom', 0, Math.max(0, s - 900) * 0.05);
+
+    // Top half flies off up and to the right
+    if (s < 900) drawEgg(0, 'top', Math.round(s * 0.02), -Math.round(s * 0.05 + (s / 120) ** 2));
+
+    if (s > 1300) {
+      hatchStart = null;
+      pet.sx = pet.sy = 1;
+      pet.y = 0;
+      renderUI();
+    }
+  }
+
+  // Growing: flicker between the old and new size, like the classic handhelds
+  function growingStage(now) {
+    if (!grow) return state.stage;
+    const t = now - grow.start;
+    if (t > 1500) { grow = null; return state.stage; }
+    return Math.floor(t / 150) % 2 ? state.stage : grow.from;
+  }
+
+  // ---- Asset gallery (admin) ---------------------------------------------
+  // Draws every asset by running the real game drawing code against small
+  // canvases, temporarily swapping in the state each tile needs.
+  let galleryColor = null;
+
+  function withScene(target, overrides, draw) {
+    const saved = { ctx, state, pet: { ...pet } };
+    ctx = target.getContext('2d');
+    state = { ...state, leftovers: [], poops: [], ...overrides.state };
+    Object.assign(pet, { x: 32, sx: 1, sy: 1, lean: 0, y: 0, mood: null, mouth: null, action: null }, overrides.pet);
+    ctx.clearRect(0, 0, GRID, GRID);
+    try { draw(); } finally {
+      ctx = saved.ctx;
+      state = saved.state;
+      Object.assign(pet, saved.pet);
+    }
+  }
+
+  function addTile(row, label, overrides, draw) {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    const c = document.createElement('canvas');
+    c.width = c.height = GRID;
+    c.style.background = canvas.style.background || C.light;
+    tile.appendChild(c);
+    tile.appendChild(document.createTextNode(label));
+    row.appendChild(tile);
+    withScene(c, overrides, draw);
+  }
+
+  function addSection(title) {
+    const h = document.createElement('h3');
+    h.textContent = title;
+    const row = document.createElement('div');
+    row.className = 'tiles';
+    $('gallery-body').append(h, row);
+    return row;
+  }
+
+  function buildGallery() {
+    $('gallery-body').innerHTML = '';
+    const color = galleryColor;
+    const ages = { baby: 1, child: 120, adult: 3000 };
+    const old = Date.now() - (SPOIL_MIN * 60000 / SPEED) - 1000;
+
+    // Every slime, every age, every face
+    for (const [vk, v] of Object.entries(VARIANTS)) {
+      const row = addSection(v.name);
+      for (const stage of Object.keys(ages)) {
+        for (const [label, mood, mouth] of [['happy', 'happy', null], ['sad', 'sad', null], ['sleepy', 'sleepy', null],
+                                            ['eating: open', 'happy', 'open'], ['eating: shut', 'happy', 'shut']]) {
+          addTile(row, stage + ' · ' + label,
+            { state: { variant: vk, color, stage }, pet: { mood, mouth } },
+            () => drawPet(stage));
+        }
+        addTile(row, stage + ' · walking',
+          { state: { variant: vk, color, stage }, pet: { mood: 'happy', sx: 1.2, sy: 0.84, lean: 2 * stageInfo(stage).scale } },
+          () => drawPet(stage));
+      }
+    }
+
+    // One adult in each colour
+    let row = addSection('Colors');
+    Object.entries(COLORS).forEach(([ck, c], i) => {
+      const vk = Object.keys(VARIANTS)[i % 3];
+      addTile(row, c.name + ' ' + VARIANTS[vk].name,
+        { state: { variant: vk, color: ck, stage: 'adult' }, pet: { mood: 'happy' } },
+        () => drawPet('adult'));
+    });
+
+    // Egg: crack stages and hatching
+    row = addSection('Egg');
+    for (let taps = 0; taps < TAPS_TO_HATCH; taps++) {
+      addTile(row, taps + (taps === 1 ? ' tap' : ' taps'), { state: { color } }, () => drawEgg(0, 'all', 0, 0, taps));
+    }
+    for (const t of [200, 550, 850, 1250]) {
+      addTile(row, 'hatching ' + t + 'ms', { state: { color, variant: state.variant || 'mochi', stage: 'baby' } }, () => {
+        const keep = hatchStart;
+        drawHatching(t);
+        hatchStart = keep;
+      });
+    }
+
+    // Food: bites and spoiled
+    row = addSection('Food');
+    for (const [fk, f] of Object.entries(FOODS)) {
+      f.frames.slice(0, -1).forEach((frame, i) => {
+        addTile(row, fk + (i ? ' · ' + i + ' bite' + (i > 1 ? 's' : '') : ''), {}, () => {
+          const w = frame[0].length;
+          sprite(frame, 32 - Math.floor(w / 2), GROUND - frame.length, f.pal);
+        });
+      });
+      addTile(row, fk + ' · spoiled', { state: { color, leftovers: [{ food: fk, x: 32, at: old }] } },
+        () => drawMesses(performance.now()));
+    }
+    addTile(row, 'heart', {}, () => sprite(HEART, 30, 30, HEART_PAL));
+    addTile(row, 'sparkle', {}, () => sprite(['.o.', 'ooo', '.o.'], 31, 31));
+
+    // Room messiness: from spotless to filthy, with the slime's reaction
+    row = addSection('Messiness (Tidy meter)');
+    const vk = state.variant || 'mochi';
+    const scenes = [
+      ['spotless', [], []],
+      ['1 poop', [{ x: 10 }], []],
+      ['fresh leftover', [], [{ food: 'berry', x: 54, at: Date.now() }]],
+      ['2 poops', [{ x: 9 }, { x: 55 }], []],
+      ['poop + spoiled', [{ x: 9 }], [{ food: 'cookie', x: 55, at: old }]],
+      ['filthy', [{ x: 8 }, { x: 56 }, { x: 44 }], [{ food: 'berry', x: 16, at: old }]]
+    ];
+    for (const [label, poops, leftovers] of scenes) {
+      const scene = { variant: vk, color, stage: 'adult', poops: poops.map(p => ({ ...p, at: 0 })), leftovers,
+                      hunger: 100, happy: 100, energy: 100 };
+      const tidy = clamp(100 - 22 * poops.length - 25 * leftovers.filter(isSpoiled).length);
+      addTile(row, label + ' · tidy ' + tidy + '%', { state: scene }, () => {
+        drawPet('adult');
+        drawMesses(performance.now());
+      });
+    }
+
+    // Swatch highlight
+    document.querySelectorAll('#gallery-swatches .swatch').forEach(s => s.classList.toggle('active', s.dataset.c === color));
+  }
+
+  for (const [ck, c] of Object.entries(COLORS)) {
+    const s = document.createElement('button');
+    s.className = 'swatch';
+    s.dataset.c = ck;
+    s.title = c.name;
+    s.style.background = c.body;
+    s.onclick = () => { galleryColor = ck; buildGallery(); };
+    $('gallery-swatches').appendChild(s);
+  }
+  $('open-gallery').onclick = () => {
+    galleryColor = galleryColor || state.color || 'moss';
+    openMenu(false);
+    $('gallery').classList.remove('hidden');
+    buildGallery();
+  };
+  $('gallery-close').onclick = () => $('gallery').classList.add('hidden');
+
+  // ---- Loop --------------------------------------------------------------
+  function tick() {
+    applyElapsedTime();
+    save();
+    renderUI();
+  }
+
+  let lastTime = 0;
+  function animate(time) {
+    const dt = lastTime ? Math.min(100, time - lastTime) : 0;
+    lastTime = time;
+    ctx.clearRect(0, 0, GRID, GRID);
+
+    if (state.phase === 'egg') {
+      updateEgg(time, dt);
+      drawEgg(Math.sin(time / 70) * egg.amp, 'all', 0, 0, state.taps);
+    } else if (hatchStart !== null) {
+      drawHatching(time - hatchStart);
+    } else {
+      updatePet(time, dt);
+      drawPet(growingStage(time));
+      drawMesses(time);
+      drawFood();
+      updateParticles(dt);
+      drawParticles();
+      drawSweep(time);
+    }
+    requestAnimationFrame(animate);
+  }
+
+  applyElapsedTime();
+  save();
+  applyBackground();
+  applyAdmin();
+  renderUI();
+  setInterval(tick, 1000);
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>
