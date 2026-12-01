@@ -8,7 +8,7 @@ import { px, fillShape, bodyRows, drawShadow, drawFace } from './draw.ts';
 import { state, save, say, stageInfo, currentMood, applyElapsedTime } from './state.ts';
 import { VARIANTS, type Mood, type Mouth, type Variant } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
-import { POOP_PAL, addPoop, poopDue, takeDuePoop } from './mess.ts';
+import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop } from './mess.ts';
 import { spawnBits, spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
 import { renderUI, setBusy, tick } from './ui.ts';
 import { clamp } from './util.ts';
@@ -85,16 +85,18 @@ function startPoop(time: number, v: Variant, scale: number) {
 }
 
 // How far the poop lands from the slime's centre, so it sits right beside
-// the squashed body without touching it
-export const poopDistance = (v: Variant, scale: number) => Math.round(v.half * scale * SQUAT.sx) + 6;
+// the squashed body with a 1-2 pixel gap
+export const poopDistance = (v: Variant, stage: StageKey) =>
+  Math.round(v.half * stageInfo(stage).scale * SQUAT.sx) + Math.floor(poopWidth(stage) / 2) + 2;
 
 // Where to squat and which side the poop lands on. It poops right where it
 // is if there's room on either side; otherwise it walks to the nearest spot
 // that leaves the poop clear of other poops and food. If the room is too
 // full for that, it picks the clearest spot it can find.
 function planPoop(v: Variant, scale: number) {
-  const CLEAR = 10;   // poop width + 1 pixel gap
-  const dist = poopDistance(v, scale);
+  const CLEAR = 10;   // widest poop + 1 pixel gap
+  const dist = poopDistance(v, state.stage);
+  const half = Math.floor(poopWidth(state.stage) / 2);
   const margin = wanderMargin(v, scale);
   const taken = [...state.poops, ...state.leftovers].map(i => i.x);
   const gap = (x: number) => Math.min(CLEAR, ...taken.map(t => Math.abs(t - x)));
@@ -105,7 +107,7 @@ function planPoop(v: Variant, scale: number) {
   for (const petX of spots) {
     for (const side of [-1, 1]) {
       const poopX = Math.round(petX + side * dist);
-      if (poopX < 4 || poopX > GRID - 5) continue;   // poop must fit on screen
+      if (poopX < half || poopX > GRID - 1 - half) continue;   // poop must fit on screen
       // Room first, then the shortest walk; the random bit breaks ties
       const score = gap(poopX) * 100 - Math.abs(petX - pet.x) + Math.random() * 0.5;
       if (score > best.score) best = { petX, poopX, score };

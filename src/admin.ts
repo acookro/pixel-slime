@@ -118,14 +118,19 @@ function buildGallery() {
     }
   }
 
-  // Pooping: straining, with the poop where it lands, at every age
+  // Pooping: each poop size on its own, then straining with the poop where
+  // it lands, at every age
   let row = addSection('Pooping');
+  for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
+    addTile(row, 'poop · ' + stage, { state: { poops: [{ x: 32, at: 0, size: stage }] } },
+      () => drawMesses(performance.now()));
+  }
   for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
     for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
-      const dist = poopDistance(v, stageInfo(stage).scale);
+      const dist = poopDistance(v, stage);
       const x = 32 - Math.round(dist / 2);
       addTile(row, v.name + ' ' + stage + ' · straining',
-        { state: { variant: vk, color, stage, poops: [{ x: x + dist, at: 0 }] },
+        { state: { variant: vk, color, stage, poops: [{ x: x + dist, at: 0, size: stage }] },
           pet: { x, mood: 'sleepy', sx: SQUAT.sx, sy: SQUAT.sy } },
         () => { drawPet(stage); drawMesses(performance.now()); });
     }
@@ -180,7 +185,7 @@ function buildGallery() {
     ['filthy', [{ x: 8 }, { x: 56 }, { x: 44 }], [{ food: 'berry', x: 16, at: old }]]
   ];
   for (const [label, poops, leftovers] of scenes) {
-    const scene: Partial<State> = { variant: vk, color, stage: 'adult', poops: poops.map(p => ({ ...p, at: 0 })), leftovers,
+    const scene: Partial<State> = { variant: vk, color, stage: 'adult', poops: poops.map(p => ({ ...p, at: 0, size: 'adult' as const })), leftovers,
                                     hunger: 100, happy: 100, energy: 100 };
     const tidy = clamp(100 - TIDY_PER_POOP * poops.length - TIDY_PER_SPOILED * leftovers.filter(isSpoiled).length);
     addTile(row, label + ' · tidy ' + tidy + '%', { state: scene }, () => {

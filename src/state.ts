@@ -12,7 +12,7 @@ const KEY = 'pixel-slime-v5';
 
 export type StatKey = keyof typeof DECAY_PER_MIN;
 export interface Leftover { food: FoodKey; x: number; at: number }
-export interface Poop { x: number; at: number }
+export interface Poop { x: number; at: number; size: StageKey }
 
 export interface State {
   phase: 'egg' | 'pet';
@@ -74,6 +74,7 @@ export function initState() {
   state = load() || newState();
   state.leftovers = state.leftovers || [];
   state.poops = state.poops || [];
+  for (const p of state.poops) p.size = p.size || 'adult';   // saved before poops had sizes
   state.digest = state.digest || [];
 }
 

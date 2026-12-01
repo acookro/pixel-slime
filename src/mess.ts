@@ -1,24 +1,43 @@
 // Poop, tidiness, stink and the cleaning sweep.
-import { GRID, GROUND, MAX_MESS, TIDY_PER_POOP, TIDY_PER_SPOILED } from './config.ts';
+import { GRID, GROUND, MAX_MESS, TIDY_PER_POOP, TIDY_PER_SPOILED, type StageKey } from './config.ts';
 import { C } from './palette.ts';
-import { ctx, px, sprite, groundShadow } from './draw.ts';
+import { ctx, px, sprite, groundShadow, type Sprite } from './draw.ts';
 import { state } from './state.ts';
 import { isSpoiled, drawLeftovers } from './food.ts';
 import type { Action } from './pet.ts';
 import { clamp } from './util.ts';
 
-// A stacked swirl: dark rows between the tiers read as the grooves
-export const POOP = [
-  '....#....',
-  '...#p#...',
-  '..#ppp#..',
-  '..#####..',
-  '.#poppp#.',
-  '.#######.',
-  '#ppppppp#',
-  '#########'
-];
+// A stacked swirl: dark rows between the tiers read as the grooves.
+// One size per life stage, about the same size relative to the slime.
+export const POOPS: Record<StageKey, Sprite> = {
+  baby: [            // too small for a groove: just a little mound
+    '..#..',
+    '.#p#.',
+    '#opp#',
+    '#ppp#',
+    '#####'
+  ],
+  child: [
+    '...#...',
+    '..#p#..',
+    '.#ppp#.',
+    '.#####.',
+    '#poppp#',
+    '#######'
+  ],
+  adult: [
+    '....#....',
+    '...#p#...',
+    '..#ppp#..',
+    '..#####..',
+    '.#poppp#.',
+    '.#######.',
+    '#ppppppp#',
+    '#########'
+  ]
+};
 export const POOP_PAL = { p: '#8a6a48', o: '#b89a74' };
+export const poopWidth = (size: StageKey) => POOPS[size][0].length;
 
 // Tidy isn't stored: it's worked out from what's on screen
 export function tidiness() {
@@ -40,8 +59,9 @@ export function freeSpot() {
   }
   return best;
 }
-export function addPoop(x = freeSpot()) {
-  state.poops.push({ x, at: Date.now() });
+// size: the slime's life stage when it pooped
+export function addPoop(x = freeSpot(), size: StageKey = state.stage) {
+  state.poops.push({ x, at: Date.now(), size });
 }
 
 // A meal is ready to come out (the pet plays the pooping animation for it)
@@ -75,9 +95,11 @@ export function drawStink(x: number, y: number, time: number) {
 export function drawMesses(time: number) {
   drawLeftovers(time);
   for (const p of state.poops) {
-    const x = p.x - 4, y = GROUND - POOP.length;
-    groundShadow(x, 9);
-    sprite(POOP, x, y, POOP_PAL);
+    const frame = POOPS[p.size];
+    const w = frame[0].length;
+    const x = p.x - Math.floor(w / 2), y = GROUND - frame.length;
+    groundShadow(x, w);
+    sprite(frame, x, y, POOP_PAL);
     drawStink(p.x, y - 2, time + p.x * 37);
   }
 }
