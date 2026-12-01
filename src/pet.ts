@@ -367,10 +367,11 @@ export function drawPet(stageKey: StageKey) {
   }
 
   // Face: placed relative to this body's height and lean, so it always fits
-  const eyeY = top + Math.round(h * v.eyeAt);
+  const face = stageKey === 'baby' ? v.baby : v.face;
+  const eyeY = top + Math.round(h * (face.eyeAt ?? v.eyeAt));
   const eyeT = (eyeY - top) / h;
   const faceCx = cx + Math.round(pet.lean * (1 - eyeT));
   const mood = pet.mood || currentMood();
-  if (stageKey === 'baby') drawFace(v.baby, 1, faceCx, eyeY, mood, pet.mouth);
-  else drawFace(v.face, stageKey === 'child' ? 0.8 : 1, faceCx, eyeY, mood, pet.mouth);
+  const gapScale = stageKey === 'child' ? 0.8 : 1;
+  drawFace(face, gapScale, faceCx, eyeY, mood, pet.mouth);
 }

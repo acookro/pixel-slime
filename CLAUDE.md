@@ -39,7 +39,7 @@ src/
 - Everything is drawn in code. No image files.
 - Sprites are string arrays: `#` outline (#0f380f), `o` shine (#e6efc4), `m` the slime's shade color, `.` transparent. Other letters come from a palette passed to `sprite()`.
 - Bodies are built row by row from a width function `frac(t)` (t = 0 at the top, 1 at the bottom), filled with a 1px dark outline.
-- Faces are placed relative to the body's current height and lean (`eyeAt` and gaps from the center), so they always fit, even mid-squish. Bodies have odd widths and are centered on `cx`.
+- Faces are placed relative to the body's current height and lean (`eyeAt` and gaps from the center), so they always fit, even mid-squish. A face can set its own `eyeAt` (the small baby faces sit higher so the mouth clears the bottom outline). Bodies have odd widths and are centered on `cx`.
 - Muted, slightly dusty retro-handheld palette. New colors must fit it.
 - Everything touches the ground: a contact shadow sits directly under the bottom row (no gap).
 - After adding or changing any art, add it to the asset gallery and check it there at every life stage.
@@ -49,7 +49,7 @@ src/
 - **Egg:** tap 5 times to hatch. The variant and color are chosen when the egg is made, and the egg's spots show the color.
 - **Slimes:** Mochi (short and wide), Drop (teardrop), Bun (round, with a sprout). Each has its own adult face (also used at 0.8 spacing for the child) and a baby face.
 - **Colors:** moss, mint, lime, teal, sage, plum, rose, lilac.
-- **Life stages:** baby (0.6 scale) until 60 min old, child (0.8) until 24 h, then adult. Growing up flickers between the old and new sizes.
+- **Life stages:** baby (0.5 scale) until 60 min old, child (0.8) until 24 h, then adult. Growing up flickers between the old and new sizes.
 - **Stats** (0–100, higher is better): hunger, happy, energy. They decay per minute at rates that depend on the life stage (hunger / happy / energy): baby 3.0 / 1.5 / 1.6, child 2.0 / 1.2 / 1.1, adult 1.5 / 1.0 / 0.8. Time away is split at birthdays, so each stage's share uses its own rates. The pet hatches hungry (hunger 20).
 - **Tidy** isn't stored. It's worked out from what's on screen: 100 − 25 per spoiled food − a cost per poop by its size (baby 20, child 28, adult 35).
 - **Mood:** sleepy if energy < 30, sad if tidy < 50, happy if happy ≥ 50 and hunger ≥ 30, otherwise sad.

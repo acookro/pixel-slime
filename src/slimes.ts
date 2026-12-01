@@ -13,6 +13,7 @@ export interface FaceSpec {
   mouth: Record<Mood, Sprite>;
   eat: Record<Mouth, Sprite>;    // mouth while eating
   mouthDy: number;
+  eyeAt?: number;                // overrides the variant's eyeAt (a small baby face can sit higher)
 }
 
 export interface Variant {
@@ -59,10 +60,10 @@ export const VARIANTS: Record<VariantKey, Variant> = {
         sad:    { s: ['o#', '##'], gap: 3 },
         sleepy: { s: ['##'], gap: 3, dy: 1 }
       },
-      blush: { s: ['m'], gap: 6, dy: 2 },
+      blush: { s: ['m'], gap: 5, dy: 2 },
       mouth: BABY_MOUTH,
       eat: BABY_EAT,
-      mouthDy: 3
+      mouthDy: 2
     }
   },
 
@@ -92,10 +93,11 @@ export const VARIANTS: Record<VariantKey, Variant> = {
         sad:    { s: ['o#', '##', '##'], gap: 2 },
         sleepy: { s: ['##'], gap: 2, dy: 2 }
       },
-      blush: { s: ['m'], gap: 4, dy: 3 },
+      blush: { s: ['m'], gap: 3, dy: 3 },
       mouth: BABY_MOUTH,
       eat: BABY_EAT,
-      mouthDy: 3
+      mouthDy: 3,
+      eyeAt: 0.45          // higher than the adult's, so the mouth clears the tip
     }
   },
 
@@ -124,10 +126,11 @@ export const VARIANTS: Record<VariantKey, Variant> = {
         sad:    { s: ['o#', '##'], gap: 2 },
         sleepy: { s: ['###'], gap: 2, dy: 1 }
       },
-      blush: { s: ['m'], gap: 5, dy: 2 },
+      blush: { s: ['m'], gap: 4, dy: 2 },
       mouth: BABY_MOUTH,
       eat: BABY_EAT,
-      mouthDy: 3
+      mouthDy: 3,
+      eyeAt: 0.36          // higher than the adult's, so the mouth clears the bottom
     },
     // The sprout sits on top of the head and sways with the lean
     extra(cx, top, lean, stage) {
