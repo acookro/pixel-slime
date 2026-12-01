@@ -7,7 +7,7 @@ import { pet, updatePet, drawPet } from './pet.ts';
 import { drawFood } from './food.ts';
 import { drawMesses, drawSweep, catchUpDigestion } from './mess.ts';
 import { updateParticles, drawParticles } from './particles.ts';
-import { playTap, drawPlay } from './play.ts';
+import { playTap, drawGame } from './play.ts';
 import { updateDim, drawDim } from './sleep.ts';
 import { loadSettings, applyBackground, renderUI, tick, initUI } from './ui.ts';
 import { applyAdmin, initAdmin } from './admin.ts';
@@ -29,7 +29,7 @@ function animate(time: number) {
     drawPet(growingStage(time));
     drawMesses(time);
     drawFood(pet.action);
-    drawPlay();
+    drawGame();
     // Asleep: the screen dims, but the Z's (and hearts) stay bright
     updateDim(dt);
     drawDim(session.dim);

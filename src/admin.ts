@@ -1,6 +1,6 @@
 // Developer tools: the admin panel (stat sliders, forced messes, age), the
 // "Show admin controls" toggle, and the asset gallery.
-import { GRID, GROUND, PLAY, SPEED, SPOIL_MIN, STAGES, TAPS_TO_HATCH, TIDY_PER_POOP, TIDY_PER_SPOILED } from './config.ts';
+import { GRID, GROUND, HOP, SPEED, SPOIL_MIN, STAGES, TAPS_TO_HATCH, TIDY_PER_POOP, TIDY_PER_SPOILED } from './config.ts';
 import { C, COLORS, type ColorKey } from './palette.ts';
 import { ctx, setCtx, sprite } from './draw.ts';
 import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTime, type State, type StatKey } from './state.ts';
@@ -11,7 +11,8 @@ import { pet, drawPet, SQUAT, poopDistance, type Pet } from './pet.ts';
 import { drawEgg, drawHatching } from './egg.ts';
 import { HEART, HEART_PAL, SPARKLE, Z } from './particles.ts';
 import { SLEEP_SHAPE, drawDim } from './sleep.ts';
-import { BALL_FRAMES, drawBall, drawPips } from './play.ts';
+import { drawPips } from './play.ts';
+import { BALL_FRAMES, drawBall } from './hop.ts';
 import { settings, saveSettings, renderUI, openMenu } from './ui.ts';
 import { $, clamp } from './util.ts';
 
@@ -183,12 +184,12 @@ function buildGallery() {
   // age at the top of a hop and getting bonked
   row = addSection('Play');
   BALL_FRAMES.forEach((_, i) => addTile(row, 'ball · roll ' + (i + 1), {}, () => drawBall(32, 0, i * 4)));
-  addTile(row, 'markers · 2 clear, 1 miss', {}, () => drawPips(['clear', 'clear', 'miss']));
+  addTile(row, 'markers · 2 clear, 1 miss', {}, () => drawPips(['clear', 'clear', 'miss'], HOP.balls));
   for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
     for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
       const w = Math.round(v.half * stageInfo(stage).scale);
       addTile(row, v.name + ' ' + stage + ' · hop',
-        { state: { variant: vk, color, stage }, pet: { mood: 'happy', y: PLAY.hopHeight, sx: 0.92, sy: 1.1 } },
+        { state: { variant: vk, color, stage }, pet: { mood: 'happy', y: HOP.hopHeight, sx: 0.92, sy: 1.1 } },
         () => { drawPet(stage); drawBall(32, 0, 0); });
       addTile(row, v.name + ' ' + stage + ' · bonk',
         { state: { variant: vk, color, stage }, pet: { mood: 'sad', sx: 1.15, sy: 0.78 } },

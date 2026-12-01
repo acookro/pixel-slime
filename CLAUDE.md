@@ -28,7 +28,8 @@ src/
   food.ts        foods, leftovers, spoiling
   mess.ts        poop, tidiness, stink, sweep
   particles.ts   crumbs, hearts, sparkles
-  play.ts        the Play mini-game (hop over)
+  play.ts        Play: starting a mini-game, score markers, input, rewards
+  hop.ts         the "hop over" mini-game
   sleep.ts       Sleep button, doze / pass-out / wake animations, Z's, screen dimming
   ui.ts          DOM: info/mood text, buttons, meters, menu
   admin.ts       admin panel, sliders, asset gallery

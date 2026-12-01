@@ -11,7 +11,8 @@ import { VARIANTS, type Mood, type Mouth, type Variant } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
 import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop } from './mess.ts';
 import { spawnBits, spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
-import { newPlayAction, updatePlay, type PlayAction } from './play.ts';
+import type { GameAction } from './play.ts';
+import { updateHop } from './hop.ts';
 import { updateDoze, updateWake, updateSleeping } from './sleep.ts';
 import { renderUI, setBusy, tick } from './ui.ts';
 import { clamp } from './util.ts';
@@ -31,8 +32,8 @@ export type Action =
   // Walks to a clear spot if needed, squats, strains, and a poop plops out
   // beside it. petX: where it squats. poopX: where the poop lands.
   | { kind: 'poop'; stage: 'walk' | 'strain'; t0: number; petX: number; poopX: number; popped: boolean }
-  // The hop-over mini-game (see play.ts)
-  | PlayAction
+  // A Play mini-game (see play.ts)
+  | GameAction
   // Lying down to sleep, or passing out (sways dizzily, then flops)
   | { kind: 'doze'; t0: number; passedOut: boolean }
   // Waking up with a stretch (grumpy: a sad face)
@@ -137,12 +138,6 @@ function planPoop(v: Variant, scale: number) {
 // How close to the walls it wanders
 const wanderMargin = (v: Variant, scale: number) => Math.round(v.half * scale * 1.25) + 3;
 
-export function startPlay() {
-  applyElapsedTime();
-  setBusy(true);
-  pet.action = newPlayAction(performance.now());
-  renderUI();
-}
 
 // ---- Running actions ---------------------------------------------------------
 // Runs the current action. Returns true if the action set the body's shape
@@ -150,7 +145,7 @@ export function startPlay() {
 function updateAction(a: Action, time: number, dt: number, v: Variant, scale: number): boolean {
   const t = time - a.t0;
 
-  if (a.kind === 'play') return updatePlay(a, time, dt, v, scale);
+  if (a.kind === 'hop') return updateHop(a, time, dt, v, scale);
   if (a.kind === 'doze') return updateDoze(a, time, scale);
   if (a.kind === 'wake') return updateWake(a, time);
 

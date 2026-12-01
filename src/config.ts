@@ -42,9 +42,9 @@ export const STAGES: Stage[] = [
     decay: { hunger: 1.5, happy: 1.0, energy: 0.8 }, foodFill: 1.0, sleepRegen: 2.5 }
 ];
 
-// Play: the "hop over" mini-game. Balls roll in one at a time and the
-// player taps to make the slime hop over them.
-export const PLAY = {
+// Play, "hop over": balls roll in one at a time and the player taps to make
+// the slime hop over them.
+export const HOP = {
   balls: 5,
   happyBase: 5,          // happiness for playing at all
   happyPerHop: 3,        // plus this per ball cleared (5/5 = +20)
