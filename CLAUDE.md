@@ -50,7 +50,7 @@ src/
 - **Colors:** moss, mint, lime, teal, sage, plum, rose, lilac.
 - **Life stages:** baby (0.6 scale) until 60 min old, child (0.8) until 24 h, then adult. Growing up flickers between the old and new sizes.
 - **Stats** (0–100, higher is better): hunger, happy, energy. They decay per minute at rates that depend on the life stage (hunger / happy / energy): baby 3.0 / 1.5 / 1.6, child 2.0 / 1.2 / 1.1, adult 1.5 / 1.0 / 0.8. Time away is split at birthdays, so each stage's share uses its own rates. The pet hatches hungry (hunger 20).
-- **Tidy** isn't stored. It's worked out from what's on screen: 100 − 25 per spoiled food − a cost per poop by its size (baby 10, child 16, adult 22).
+- **Tidy** isn't stored. It's worked out from what's on screen: 100 − 25 per spoiled food − a cost per poop by its size (baby 20, child 28, adult 35).
 - **Mood:** sleepy if energy < 30, sad if tidy < 50, happy if happy ≥ 50 and hunger ≥ 30, otherwise sad.
 - **Feed:** Berry (+30 hunger, +5 happy) or Cookie (+12 / +12). Food fills hunger more for younger slimes: ×1.5 for a baby, ×1.2 for a child. The food drops, the slime walks over and takes three chomps (mouth open, shut, chew), then hops and hearts float up. Play is the bigger happiness source (+20).
 - **Full** (hunger ≥ 90): the food still drops, the slime shakes its head, and the food stays as a leftover. It eats leftovers on its own when hunger < 60. Leftovers spoil after 45 min.

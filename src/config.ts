@@ -55,6 +55,6 @@ export const POOP_MIN = [20, 40];    // a poop shows up this many minutes after 
 export const MAX_MESS = 6;           // no more poops once there's this much on screen
 // tidy = 100 - these per mess item. Poop costs depend on the poop's size
 // (the life stage it was made at), so a small baby poop costs less.
-export const TIDY_PER_POOP: Record<StageKey, number> = { baby: 10, child: 16, adult: 22 };
+export const TIDY_PER_POOP: Record<StageKey, number> = { baby: 20, child: 28, adult: 35 };
 export const TIDY_PER_SPOILED = 25;
 export const MESS_UNHAPPY_PER_MIN = 0.4;  // extra happiness lost per mess item
