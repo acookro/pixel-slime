@@ -135,10 +135,12 @@ export function applyElapsedTime() {
 
     const next = stageForAge(ageMinutes());
     if (next !== state.stage && session.hatchStart === null) {
+      const older = STAGES.findIndex(s => s.key === next) > STAGES.findIndex(s => s.key === state.stage);
       session.grow = { start: performance.now(), from: state.stage };
       state.stage = next;
+      // (it only gets younger through the admin age buttons: no message)
       const name = VARIANTS[state.variant].name;
-      say(next === 'adult' ? 'Your ' + name + ' is all grown up!' : 'Your ' + name + ' grew bigger!');
+      if (older) say(next === 'adult' ? 'Your ' + name + ' is all grown up!' : 'Your ' + name + ' grew bigger!');
     }
   }
   state.lastSeen = now;

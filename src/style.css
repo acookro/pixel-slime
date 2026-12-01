@@ -58,6 +58,7 @@ button { font-family: inherit; margin: 8px 4px 0; padding: 6px 10px; cursor: poi
 }
 #admin h3 { margin: 0 0 8px; font-size: 13px; }
 #admin .row button { margin: 4px 6px 0 0; }
+#admin .admin-age { margin: 10px 0 0; }
 body.hide-admin .admin-only { display: none !important; }
 
 /* Asset gallery */

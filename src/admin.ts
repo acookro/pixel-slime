@@ -1,9 +1,9 @@
-// Developer tools: the admin panel (stat sliders, forced messes), the
+// Developer tools: the admin panel (stat sliders, forced messes, age), the
 // "Show admin controls" toggle, and the asset gallery.
-import { GRID, GROUND, PLAY, SPEED, SPOIL_MIN, TAPS_TO_HATCH, TIDY_PER_POOP, TIDY_PER_SPOILED } from './config.ts';
+import { GRID, GROUND, PLAY, SPEED, SPOIL_MIN, STAGES, TAPS_TO_HATCH, TIDY_PER_POOP, TIDY_PER_SPOILED } from './config.ts';
 import { C, COLORS, type ColorKey } from './palette.ts';
 import { ctx, setCtx, sprite } from './draw.ts';
-import { state, setState, session, save, stageInfo, type State, type StatKey } from './state.ts';
+import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTime, type State, type StatKey } from './state.ts';
 import { VARIANTS, type VariantKey } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
 import { freeSpot, drawMesses } from './mess.ts';
@@ -22,11 +22,41 @@ export function applyAdmin() {
 }
 
 // ---- Admin panel -------------------------------------------------------------
-// Sliders set the stats directly; buttons force a mess for testing
-export function syncSliders() {
+// Sliders set the stats directly; buttons force a mess, or set its age,
+// for testing.
+
+// Keeps the panel in step with the pet (called whenever the UI refreshes)
+export function syncAdminPanel() {
   document.querySelectorAll<HTMLInputElement>('[data-stat]').forEach(r => {
     if (document.activeElement !== r) r.value = String(Math.round(state[r.dataset.stat as StatKey]));
   });
+  const hatched = state.phase === 'pet' && state.bornAt !== null;
+  const age = hatched ? minutesSince(state.bornAt!) : 0;
+  const next = STAGES.find(s => age < s.until)!;
+  const nextStage = STAGES[STAGES.indexOf(next) + 1];
+  $('admin-age').textContent = !hatched ? 'Age: not hatched yet'
+    : 'Age: ' + formatAge(age) + (nextStage ? ' · ' + nextStage.key + ' at ' + formatAge(next.until) : ' · fully grown');
+  document.querySelectorAll<HTMLButtonElement>('[data-age], #admin-grow').forEach(b => { b.disabled = !hatched; });
+  $<HTMLButtonElement>('admin-grow').disabled = !hatched || !nextStage;
+}
+
+// "42 min", "3 h 5 min", "2 d 4 h"
+function formatAge(minutes: number) {
+  const m = Math.floor(minutes % 60), h = Math.floor(minutes / 60) % 24, d = Math.floor(minutes / 1440);
+  if (d) return d + ' d' + (h ? ' ' + h + ' h' : '');
+  if (h) return h + ' h' + (m ? ' ' + m + ' min' : '');
+  return m + ' min';
+}
+
+// Makes it this many (game) minutes old. Only its age changes, not its
+// stats. Growing up plays the real growing animation and message.
+function setAge(minutes: number) {
+  if (state.phase !== 'pet' || session.hatchStart !== null) return;
+  applyElapsedTime();                          // settle the time so far first
+  state.bornAt = Date.now() - minutes * 60000 / SPEED;
+  applyElapsedTime();                          // changes stage right away
+  save();
+  renderUI();
 }
 
 // A time far enough back that food left then has spoiled
@@ -48,6 +78,17 @@ function initPanel() {
     state.leftovers.forEach(i => { i.at = old; });
     save();
     renderUI();
+  };
+  // Age: jump to the start of a stage, or to 5 seconds before the next one
+  document.querySelectorAll<HTMLButtonElement>('[data-age]').forEach(b => {
+    const i = STAGES.findIndex(s => s.key === b.dataset.age);
+    b.onclick = () => setAge(i === 0 ? 0 : STAGES[i - 1].until);
+  });
+  $('admin-grow').onclick = () => {
+    if (state.phase !== 'pet' || state.bornAt === null) return;
+    const age = minutesSince(state.bornAt);
+    const until = STAGES.find(s => age < s.until)!.until;
+    if (until !== Infinity) setAge(until - 5 * SPEED / 60);
   };
   $<HTMLInputElement>('admin-toggle').onchange = e => {
     settings.admin = (e.target as HTMLInputElement).checked;

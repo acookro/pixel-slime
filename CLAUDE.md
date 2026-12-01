@@ -68,7 +68,7 @@ src/
 
 - URL options: `?reset`, `?variant=mochi|drop|bun`, `?color=<name>`, `?speed=60` (time multiplier).
 - Menu → Admin → "Show admin controls" toggle (hides the meters and admin panel to show the player's view).
-- Admin panel: stat sliders, Poop now, Spoil food.
+- Admin panel: stat sliders, Poop now, Spoil food, and age tools: an age readout, Baby / Child / Adult (jump to that stage; only its age changes, not its stats) and "Grow up in 5 s" (to watch growing up happen the normal way).
 - Menu → Admin → View all assets: a gallery that draws every asset with the real drawing code.
 
 ## Working style

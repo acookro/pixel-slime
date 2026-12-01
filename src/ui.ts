@@ -8,7 +8,7 @@ import { tidiness } from './mess.ts';
 import { pet, resetPet, startFeed, startClean, startPlay } from './pet.ts';
 import { toggleSleep } from './sleep.ts';
 import { clearParticles } from './particles.ts';
-import { syncSliders } from './admin.ts';
+import { syncAdminPanel } from './admin.ts';
 import { $ } from './util.ts';
 
 // ---- Settings (kept separate from the pet, so a new egg keeps them) --------
@@ -50,6 +50,7 @@ export function renderUI() {
     $('info').textContent = 'An egg';
     const left = TAPS_TO_HATCH - state.taps;
     $('mood').textContent = state.taps === 0 ? 'Tap the egg to hatch it' : 'Something is moving... (' + left + ')';
+    syncAdminPanel();
     return;
   }
 
@@ -60,7 +61,7 @@ export function renderUI() {
   $('happy').style.width = state.happy + '%';
   $('energy').style.width = state.energy + '%';
   $('tidy').style.width = tidiness() + '%';
-  syncSliders();
+  syncAdminPanel();
   if (state.asleep) showFoodMenu(false);   // passed out with the food menu open
   updateButtons();
 
@@ -111,7 +112,7 @@ function showConfirm(on: boolean) {
 export function openMenu(open: boolean) {
   $('menu').classList.toggle('hidden', !open);
   showConfirm(false);
-  syncSliders();
+  syncAdminPanel();
 }
 
 function startOver() {
