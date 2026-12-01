@@ -1,7 +1,7 @@
 // The egg: wobbling, cracking, and the hatching animation.
-import { GROUND, TAPS_TO_HATCH, HATCH_STATS } from './config.ts';
+import { GRID, GROUND, TAPS_TO_HATCH, HATCH_STATS } from './config.ts';
 import { C, COLORS, mix } from './palette.ts';
-import { px, fillShape, bodyRows, drawShadow } from './draw.ts';
+import { ctx, px, fillShape, bodyRows, drawShadow } from './draw.ts';
 import { state, session, save, say } from './state.ts';
 import { VARIANTS } from './slimes.ts';
 import { pet, drawPet } from './pet.ts';
@@ -73,7 +73,9 @@ const HAIR = mix(C.dark, C.egg, 0.45);
 export function drawEgg(lean: number, part: 'all' | Piece = 'all', dx = 0, dy = 0, cracks = 0) {
   const rows = bodyRows(EGG.frac, CX, EGG.half, EGG.h, lean)
     .map(([y, a, b]): [number, number, number] => [y + dy, a + dx, b + dx]);
-  if (part === 'all') drawShadow(rows);
+  // The whole egg and the bottom shell sit on the ground (and the bottom
+  // shell's shadow stands in for the baby's while it's inside)
+  if (part === 'all' || part === 'bottom') drawShadow(rows);
   const inPart = (rx: number, ry: number) => part === 'all' || pieceAt(rx, ry) === part;
   fillShape(rows, C.egg, (x, y) => {
     const ry = y - dy - EGG_TOP;
@@ -134,6 +136,22 @@ function hatch() {
 const easeOutBack = (p: number) => 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;
 const HATCH_LIFT = 9;   // how far the baby rises: its eyes just clear the rim
 
+// Draws something (the baby) so that below the shell's rim it only shows
+// inside the egg's outline. Squashed wide as it pops up, the baby would
+// otherwise poke out of the sides of the bottom shell. dy: how far the
+// shell has sunk.
+function drawInShell(dy: number, draw: () => void) {
+  const rimTop = EGG_TOP + Math.min(...SEAM) + dy;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, GRID, rimTop);                      // above the rim: no limit
+  for (const [y, x0, x1] of bodyRows(EGG.frac, CX, EGG.half, EGG.h, 0)) {
+    if (y + dy >= rimTop) ctx.rect(x0, y + dy, x1 - x0 + 1, 1);
+  }
+  ctx.clip();
+  try { draw(); } finally { ctx.restore(); }
+}
+
 // t: milliseconds since the hatch started
 export function drawHatching(t: number) {
   if (t < 350) {
@@ -152,10 +170,13 @@ export function drawHatching(t: number) {
   // Lift it so it peeks over the broken rim, then let it settle as the
   // shell sinks away
   pet.y = s < 900 ? HATCH_LIFT * easeOutBack(p) : HATCH_LIFT * Math.max(0, 1 - (s - 900) / 400);
-  drawPet('baby');
 
-  // The short bottom shell stays in front for a moment, then sinks away
-  if (s < 1300) drawEgg(0, 'bottom', 0, Math.round(Math.max(0, s - 900) * 0.05), TAPS_TO_HATCH);
+  // The short bottom shell stays in front for a moment, then sinks away.
+  // While it's there, the baby stays inside it.
+  const shellDy = Math.round(Math.max(0, s - 900) * 0.05);
+  if (s < 1300) drawInShell(shellDy, () => drawPet('baby'));
+  else drawPet('baby');
+  if (s < 1300) drawEgg(0, 'bottom', 0, shellDy, TAPS_TO_HATCH);
 
   // The top breaks in two along the cracks: the pieces pop up and tumble
   // off to either side
