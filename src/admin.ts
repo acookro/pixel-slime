@@ -1,0 +1,203 @@
+// Developer tools: the admin panel (stat sliders, forced messes), the
+// "Show admin controls" toggle, and the asset gallery.
+import { GRID, GROUND, SPEED, SPOIL_MIN, TAPS_TO_HATCH, TIDY_PER_POOP, TIDY_PER_SPOILED } from './config.ts';
+import { C, COLORS, type ColorKey } from './palette.ts';
+import { ctx, setCtx, sprite } from './draw.ts';
+import { state, setState, session, save, stageInfo, type State, type StatKey } from './state.ts';
+import { VARIANTS, type VariantKey } from './slimes.ts';
+import { FOODS, isSpoiled, type FoodKey } from './food.ts';
+import { freeSpot, addPoop, drawMesses } from './mess.ts';
+import { pet, drawPet, type Pet } from './pet.ts';
+import { drawEgg, drawHatching } from './egg.ts';
+import { HEART, HEART_PAL, SPARKLE } from './particles.ts';
+import { settings, saveSettings, renderUI, openMenu } from './ui.ts';
+import { $, clamp } from './util.ts';
+
+// ---- Admin toggle ------------------------------------------------------------
+export function applyAdmin() {
+  document.body.classList.toggle('hide-admin', !settings.admin);
+  $<HTMLInputElement>('admin-toggle').checked = settings.admin;
+}
+
+// ---- Admin panel -------------------------------------------------------------
+// Sliders set the stats directly; buttons force a mess for testing
+export function syncSliders() {
+  document.querySelectorAll<HTMLInputElement>('[data-stat]').forEach(r => {
+    if (document.activeElement !== r) r.value = String(Math.round(state[r.dataset.stat as StatKey]));
+  });
+}
+
+// A time far enough back that food left then has spoiled
+const spoiledTime = () => Date.now() - (SPOIL_MIN * 60000 / SPEED) - 1000;
+
+function initPanel() {
+  document.querySelectorAll<HTMLInputElement>('[data-stat]').forEach(r => {
+    r.oninput = () => { state[r.dataset.stat as StatKey] = Number(r.value); save(); renderUI(); };
+  });
+  $('admin-poop').onclick = () => {
+    if (state.phase === 'pet') { addPoop(); save(); renderUI(); }
+  };
+  $('admin-spoil').onclick = () => {
+    if (state.phase !== 'pet') return;
+    if (!state.leftovers.length) state.leftovers.push({ food: 'berry', x: freeSpot(), at: Date.now() });
+    const old = spoiledTime();
+    state.leftovers.forEach(i => { i.at = old; });
+    save();
+    renderUI();
+  };
+  $<HTMLInputElement>('admin-toggle').onchange = e => {
+    settings.admin = (e.target as HTMLInputElement).checked;
+    saveSettings();
+    applyAdmin();
+  };
+}
+
+// ---- Asset gallery -----------------------------------------------------------
+// Draws every asset by running the real game drawing code against small
+// canvases, temporarily swapping in the state each tile needs.
+let galleryColor: ColorKey | null = null;
+
+interface SceneOverrides { state?: Partial<State>; pet?: Partial<Pet> }
+
+function withScene(target: HTMLCanvasElement, overrides: SceneOverrides, draw: () => void) {
+  const saved = { ctx, state, pet: { ...pet } };
+  setCtx(target.getContext('2d')!);
+  setState({ ...state, leftovers: [], poops: [], ...overrides.state });
+  Object.assign(pet, { x: 32, sx: 1, sy: 1, lean: 0, y: 0, mood: null, mouth: null, action: null }, overrides.pet);
+  ctx.clearRect(0, 0, GRID, GRID);
+  try { draw(); } finally {
+    setCtx(saved.ctx);
+    setState(saved.state);
+    Object.assign(pet, saved.pet);
+  }
+}
+
+function addTile(row: HTMLElement, label: string, overrides: SceneOverrides, draw: () => void) {
+  const tile = document.createElement('div');
+  tile.className = 'tile';
+  const c = document.createElement('canvas');
+  c.width = c.height = GRID;
+  c.style.background = $('screen').style.background || C.light;
+  tile.appendChild(c);
+  tile.appendChild(document.createTextNode(label));
+  row.appendChild(tile);
+  withScene(c, overrides, draw);
+}
+
+function addSection(title: string) {
+  const h = document.createElement('h3');
+  h.textContent = title;
+  const row = document.createElement('div');
+  row.className = 'tiles';
+  $('gallery-body').append(h, row);
+  return row;
+}
+
+function buildGallery() {
+  $('gallery-body').innerHTML = '';
+  const color = galleryColor!;
+  const ages = { baby: 1, child: 120, adult: 3000 };
+  const old = spoiledTime();
+  const variantKeys = Object.keys(VARIANTS) as VariantKey[];
+
+  // Every slime, every age, every face
+  for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
+    const row = addSection(v.name);
+    for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
+      for (const [label, mood, mouth] of [['happy', 'happy', null], ['sad', 'sad', null], ['sleepy', 'sleepy', null],
+                                          ['eating: open', 'happy', 'open'], ['eating: shut', 'happy', 'shut']] as const) {
+        addTile(row, stage + ' · ' + label,
+          { state: { variant: vk, color, stage }, pet: { mood, mouth } },
+          () => drawPet(stage));
+      }
+      addTile(row, stage + ' · walking',
+        { state: { variant: vk, color, stage }, pet: { mood: 'happy', sx: 1.2, sy: 0.84, lean: 2 * stageInfo(stage).scale } },
+        () => drawPet(stage));
+    }
+  }
+
+  // One adult in each colour
+  let row = addSection('Colors');
+  (Object.entries(COLORS) as [ColorKey, typeof COLORS[ColorKey]][]).forEach(([ck, c], i) => {
+    const vk = variantKeys[i % 3];
+    addTile(row, c.name + ' ' + VARIANTS[vk].name,
+      { state: { variant: vk, color: ck, stage: 'adult' }, pet: { mood: 'happy' } },
+      () => drawPet('adult'));
+  });
+
+  // Egg: crack stages and hatching
+  row = addSection('Egg');
+  for (let taps = 0; taps < TAPS_TO_HATCH; taps++) {
+    addTile(row, taps + (taps === 1 ? ' tap' : ' taps'), { state: { color } }, () => drawEgg(0, 'all', 0, 0, taps));
+  }
+  for (const t of [200, 550, 850, 1250]) {
+    addTile(row, 'hatching ' + t + 'ms', { state: { color, variant: state.variant || 'mochi', stage: 'baby' } }, () => {
+      const keep = session.hatchStart;
+      drawHatching(t);
+      session.hatchStart = keep;
+    });
+  }
+
+  // Food: bites and spoiled
+  row = addSection('Food');
+  for (const [fk, f] of Object.entries(FOODS) as [FoodKey, typeof FOODS[FoodKey]][]) {
+    f.frames.slice(0, -1).forEach((frame, i) => {
+      addTile(row, fk + (i ? ' · ' + i + ' bite' + (i > 1 ? 's' : '') : ''), {}, () => {
+        const w = frame[0].length;
+        sprite(frame, 32 - Math.floor(w / 2), GROUND - frame.length, f.pal);
+      });
+    });
+    addTile(row, fk + ' · spoiled', { state: { color, leftovers: [{ food: fk, x: 32, at: old }] } },
+      () => drawMesses(performance.now()));
+  }
+  addTile(row, 'heart', {}, () => sprite(HEART, 30, 30, HEART_PAL));
+  addTile(row, 'sparkle', {}, () => sprite(SPARKLE, 31, 31));
+
+  // Room messiness: from spotless to filthy, with the slime's reaction
+  row = addSection('Messiness (Tidy meter)');
+  const vk = state.variant || 'mochi';
+  const scenes: [string, { x: number }[], State['leftovers']][] = [
+    ['spotless', [], []],
+    ['1 poop', [{ x: 10 }], []],
+    ['fresh leftover', [], [{ food: 'berry', x: 54, at: Date.now() }]],
+    ['2 poops', [{ x: 9 }, { x: 55 }], []],
+    ['poop + spoiled', [{ x: 9 }], [{ food: 'cookie', x: 55, at: old }]],
+    ['filthy', [{ x: 8 }, { x: 56 }, { x: 44 }], [{ food: 'berry', x: 16, at: old }]]
+  ];
+  for (const [label, poops, leftovers] of scenes) {
+    const scene: Partial<State> = { variant: vk, color, stage: 'adult', poops: poops.map(p => ({ ...p, at: 0 })), leftovers,
+                                    hunger: 100, happy: 100, energy: 100 };
+    const tidy = clamp(100 - TIDY_PER_POOP * poops.length - TIDY_PER_SPOILED * leftovers.filter(isSpoiled).length);
+    addTile(row, label + ' · tidy ' + tidy + '%', { state: scene }, () => {
+      drawPet('adult');
+      drawMesses(performance.now());
+    });
+  }
+
+  // Swatch highlight
+  document.querySelectorAll<HTMLElement>('#gallery-swatches .swatch').forEach(s => s.classList.toggle('active', s.dataset.c === color));
+}
+
+function initGallery() {
+  for (const [ck, c] of Object.entries(COLORS) as [ColorKey, typeof COLORS[ColorKey]][]) {
+    const s = document.createElement('button');
+    s.className = 'swatch';
+    s.dataset.c = ck;
+    s.title = c.name;
+    s.style.background = c.body;
+    s.onclick = () => { galleryColor = ck; buildGallery(); };
+    $('gallery-swatches').appendChild(s);
+  }
+  $('open-gallery').onclick = () => {
+    galleryColor = galleryColor || state.color || 'moss';
+    openMenu(false);
+    $('gallery').classList.remove('hidden');
+    buildGallery();
+  };
+  $('gallery-close').onclick = () => $('gallery').classList.add('hidden');
+}
+
+export function initAdmin() {
+  initPanel();
+  initGallery();
+}

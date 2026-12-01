@@ -1,0 +1,141 @@
+// DOM: info and mood text, action buttons, meters, and the menu.
+import { TAPS_TO_HATCH } from './config.ts';
+import { COLORS, BACKGROUNDS } from './palette.ts';
+import { state, setState, session, newState, save, stageInfo, applyElapsedTime } from './state.ts';
+import { VARIANTS } from './slimes.ts';
+import type { FoodKey } from './food.ts';
+import { tidiness } from './mess.ts';
+import { resetPet, startFeed, startClean, play, sleep } from './pet.ts';
+import { clearParticles } from './particles.ts';
+import { syncSliders } from './admin.ts';
+import { $ } from './util.ts';
+
+// ---- Settings (kept separate from the pet, so a new egg keeps them) --------
+const SETTINGS_KEY = 'pixel-slime-settings';
+export interface Settings { bg: string; admin: boolean }
+export let settings: Settings;
+
+export function loadSettings() {
+  let loaded: Settings | null = null;
+  try { loaded = JSON.parse(localStorage.getItem(SETTINGS_KEY)!); } catch {}
+  settings = loaded || { bg: 'classic', admin: true };
+  if (settings.admin === undefined) settings.admin = true;
+}
+export const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+
+export function applyBackground() {
+  const bg = BACKGROUNDS[settings.bg] || BACKGROUNDS.classic;
+  $('screen').style.background = bg.screen;
+  $('menu').style.background = bg.screen;
+  document.body.style.background = bg.page;
+  document.querySelectorAll<HTMLElement>('.bar').forEach(b => { b.style.background = bg.screen; });
+  document.querySelectorAll<HTMLElement>('.swatch').forEach(s => s.classList.toggle('active', s.dataset.bg === settings.bg));
+}
+
+// ---- Game loop helpers -------------------------------------------------------
+// Catch up on time passing, save, and refresh the text and meters
+export function tick() {
+  applyElapsedTime();
+  save();
+  renderUI();
+}
+
+export function renderUI() {
+  const isPet = state.phase === 'pet';
+  $('game-ui').classList.toggle('hidden', !isPet || session.hatchStart !== null);
+  $('screen').classList.toggle('tappable', !isPet);
+
+  if (!isPet) {
+    $('info').textContent = 'An egg';
+    const left = TAPS_TO_HATCH - state.taps;
+    $('mood').textContent = state.taps === 0 ? 'Tap the egg to hatch it' : 'Something is moving... (' + left + ')';
+    return;
+  }
+
+  $('info').textContent = COLORS[state.color].name + ' ' + VARIANTS[state.variant].name +
+    ' · ' + stageInfo(state.stage).name;
+
+  $('hunger').style.width = state.hunger + '%';
+  $('happy').style.width = state.happy + '%';
+  $('energy').style.width = state.energy + '%';
+  $('tidy').style.width = tidiness() + '%';
+  syncSliders();
+
+  if (Date.now() < session.announce.until) {
+    $('mood').textContent = session.announce.text;
+    return;
+  }
+  const worst = Object.entries({ hunger: state.hunger, happy: state.happy, energy: state.energy, tidy: tidiness() })
+    .sort((a, b) => a[1] - b[1])[0];
+  const lines: Record<string, string> = {
+    hunger: "I'm starving...", happy: "I'm bored...", energy: 'So sleepy...', tidy: "It's getting stinky in here..."
+  };
+  $('mood').textContent = worst[1] < 50 && worst[0] === 'tidy' ? lines.tidy
+                        : worst[1] < 30 ? lines[worst[0]] : 'Feeling good!';
+}
+
+function showFoodMenu(on: boolean) {
+  $('actions').classList.toggle('hidden', on);
+  $('food-menu').classList.toggle('hidden', !on);
+}
+
+// Disable the action buttons while the pet is busy
+export function setBusy(busy: boolean) {
+  document.querySelectorAll<HTMLButtonElement>('#actions button, #food-menu button').forEach(b => { b.disabled = busy; });
+}
+
+// ---- Menu --------------------------------------------------------------------
+function showConfirm(on: boolean) {
+  $('reset-row').classList.toggle('hidden', on);
+  $('confirm-row').classList.toggle('hidden', !on);
+}
+export function openMenu(open: boolean) {
+  $('menu').classList.toggle('hidden', !open);
+  showConfirm(false);
+  syncSliders();
+}
+
+function startOver() {
+  setState(newState());
+  session.hatchStart = null;
+  session.grow = null;
+  session.announce = { text: '', until: 0 };
+  resetPet();
+  clearParticles();
+  setBusy(false);
+  showFoodMenu(false);
+  save();
+  openMenu(false);
+  renderUI();
+}
+
+export function initUI() {
+  // Actions
+  $('feed').onclick = () => showFoodMenu(true);
+  $('food-back').onclick = () => showFoodMenu(false);
+  document.querySelectorAll<HTMLButtonElement>('[data-food]').forEach(b => {
+    b.onclick = () => { showFoodMenu(false); startFeed(b.dataset.food as FoodKey); };
+  });
+  $('play').onclick = play;
+  $('clean').onclick = startClean;
+  $('sleep').onclick = sleep;
+
+  // Screen colour swatches
+  for (const [key, bg] of Object.entries(BACKGROUNDS)) {
+    const s = document.createElement('button');
+    s.className = 'swatch';
+    s.dataset.bg = key;
+    s.title = bg.name;
+    s.style.background = bg.page;
+    s.style.boxShadow = 'inset 0 0 0 6px ' + bg.page + ', inset 0 0 0 30px ' + bg.screen;
+    s.onclick = () => { settings.bg = key; saveSettings(); applyBackground(); };
+    $('swatches').appendChild(s);
+  }
+
+  // Menu
+  $('menu-btn').onclick = () => openMenu($('menu').classList.contains('hidden'));
+  $('menu-close').onclick = () => openMenu(false);
+  $('new-egg').onclick = () => showConfirm(true);
+  $('confirm-no').onclick = () => showConfirm(false);
+  $('confirm-yes').onclick = startOver;
+}

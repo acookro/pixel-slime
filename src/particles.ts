@@ -1,0 +1,71 @@
+// Crumbs, hearts and sparkles.
+import { GROUND } from './config.ts';
+import { px, sprite } from './draw.ts';
+import { FOODS, type FoodKey } from './food.ts';
+
+export const HEART = ['.#.#.', '#####', '.###.', '..#..'];
+export const HEART_PAL = { '#': '#a8506c' };
+export const SPARKLE = ['.o.', 'ooo', '.o.'];
+
+interface Particle {
+  kind: 'crumb' | 'heart' | 'sparkle';
+  x: number; y: number;
+  vx: number; vy: number;
+  life: number;
+  age: number;          // negative: waiting to appear
+  colour?: string;      // crumbs only
+}
+
+let particles: Particle[] = [];
+
+export function clearParticles() { particles = []; }
+
+export function spawnCrumbs(food: FoodKey, x: number) {
+  const colours = Object.values(FOODS[food].pal);
+  for (let i = 0; i < 3; i++) {
+    particles.push({ kind: 'crumb', x, y: GROUND - 3,
+      vx: (Math.random() - 0.5) * 0.04, vy: -0.03 - Math.random() * 0.03,
+      colour: colours[i % colours.length], life: 600, age: 0 });
+  }
+}
+
+export function spawnHearts(n: number, x: number, top: number) {
+  for (let i = 0; i < n; i++) {
+    particles.push({ kind: 'heart', x: x - 2 + (i - (n - 1) / 2) * 7, y: top - 6 - i * 3,
+      vx: 0, vy: -0.008, life: 1200, age: -i * 200 });
+  }
+}
+
+export function spawnSparkles(x: number) {
+  for (let i = 0; i < 4; i++) {
+    particles.push({ kind: 'sparkle', x: x - 3 + Math.random() * 6, y: GROUND - 2 - Math.random() * 6,
+      vx: 0, vy: -0.01, life: 500, age: -i * 60 });
+  }
+}
+
+export function updateParticles(dt: number) {
+  for (const p of particles) {
+    p.age += dt;
+    if (p.age < 0) continue;
+    if (p.kind === 'crumb') {
+      p.vy += 0.0004 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.y >= GROUND - 1) { p.y = GROUND - 1; p.vx = 0; p.vy = 0; }
+    } else {
+      p.y += p.vy * dt;
+    }
+  }
+  particles = particles.filter(p => p.age < p.life);
+}
+
+export function drawParticles() {
+  for (const p of particles) {
+    if (p.age < 0) continue;
+    // blink out at the end of their life
+    if (p.life - p.age < 250 && Math.floor(p.age / 60) % 2) continue;
+    if (p.kind === 'crumb') px(Math.round(p.x), Math.round(p.y), p.colour!);
+    else if (p.kind === 'sparkle') sprite(SPARKLE, Math.round(p.x) - 1, Math.round(p.y) - 1);
+    else sprite(HEART, Math.round(p.x), Math.round(p.y), HEART_PAL);
+  }
+}

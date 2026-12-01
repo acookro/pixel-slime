@@ -1,0 +1,275 @@
+// The pet on screen: movement, actions (feed, refuse, clean, cheer) and drawing.
+import {
+  GRID, GROUND, WALK_SPEED, FULL_AT, AUTO_EAT_BELOW, POOP_MIN, SPEED,
+  PLAY, SLEEP, CLEAN_HAPPY, type StageKey
+} from './config.ts';
+import { C, COLORS } from './palette.ts';
+import { px, fillShape, bodyRows, drawShadow, drawFace } from './draw.ts';
+import { state, save, say, stageInfo, currentMood, applyElapsedTime } from './state.ts';
+import { VARIANTS, type Mood, type Mouth, type Variant } from './slimes.ts';
+import { FOODS, isSpoiled, type FoodKey } from './food.ts';
+import { spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
+import { renderUI, setBusy, tick } from './ui.ts';
+import { clamp } from './util.ts';
+
+// What the pet is busy doing
+export type Action =
+  // Food drops, it walks over, takes three bites
+  | { kind: 'feed'; stage: 'drop' | 'walk' | 'eat'; t0: number; food: FoodKey;
+      fx: number; fy: number; vy: number;   // food position and fall speed
+      bounced: boolean; bites: number; side: number; refuse: boolean }
+  // Shakes its head "no" (too full)
+  | { kind: 'refuse'; t0: number }
+  // A wave sweeps the screen
+  | { kind: 'clean'; t0: number; sweepX: number; cleaned: number }
+  // A happy hop (after eating or cleaning)
+  | { kind: 'cheer'; t0: number };
+
+// sx / sy: stretch factors. lean: how far the top tilts toward travel.
+// y: how high it is off the ground (for hops). action: what it's busy doing.
+// mood: a temporary face that overrides its real mood. mouth: eating mouth.
+export interface Pet {
+  x: number; targetX: number; nextMoveAt: number;
+  sx: number; sy: number; lean: number; y: number;
+  action: Action | null;
+  mood: Mood | null;
+  mouth: Mouth | null;
+}
+export const pet: Pet = {
+  x: 32, targetX: 32, nextMoveAt: 0, sx: 1, sy: 1, lean: 0, y: 0,
+  action: null, mood: null, mouth: null
+};
+
+// Put the pet back in the middle, doing nothing (for a new egg)
+export function resetPet() {
+  pet.x = pet.targetX = 32;
+  pet.action = null;
+  pet.y = 0;
+}
+
+// ---- Starting actions --------------------------------------------------------
+export function startFeed(key: FoodKey) {
+  applyElapsedTime();
+  setBusy(true);
+  // Drop the food on the side of the slime that has more room.
+  // If it's full, it will refuse and the food stays on the ground.
+  const dir = pet.x >= 32 ? -1 : 1;
+  const taken = [...state.poops, ...state.leftovers].map(i => i.x);
+  const candidates = [16, 22, 10, 28].flatMap(d => [pet.x + dir * d, pet.x - dir * d])
+    .map(x => Math.round(Math.max(8, Math.min(56, x))));
+  const fx = candidates.find(x => taken.every(t => Math.abs(t - x) >= 9)) ?? candidates[0];
+  pet.action = { kind: 'feed', food: key, stage: 'drop', t0: performance.now(),
+                 fx, fy: -45, vy: 0, bounced: false, bites: 0, side: 1,
+                 refuse: state.hunger >= FULL_AT };
+}
+
+export function startClean() {
+  applyElapsedTime();
+  setBusy(true);
+  pet.action = { kind: 'clean', t0: performance.now(), sweepX: GRID + 2, cleaned: 0 };
+}
+
+export function play() {
+  state.happy = clamp(state.happy + PLAY.happy);
+  state.energy = clamp(state.energy + PLAY.energy);
+  tick();
+}
+
+export function sleep() {
+  state.energy = clamp(state.energy + SLEEP.energy);
+  tick();
+}
+
+// ---- Running actions ---------------------------------------------------------
+// Runs the current action. Returns true if the action set the body's shape
+// itself this frame (so the normal walking/idle shape is skipped).
+function updateAction(a: Action, time: number, dt: number, v: Variant, scale: number): boolean {
+  const t = time - a.t0;
+
+  if (a.kind === 'refuse') {
+    // Shake its head "no"
+    pet.mood = 'sad';
+    pet.targetX = pet.x;
+    pet.lean = Math.sin(t / 60) * 2.2 * Math.max(0, 1 - t / 1000);
+    pet.sx += (1 - pet.sx) * 0.2;
+    pet.sy += (1 - pet.sy) * 0.2;
+    if (t > 1000) endAction(time);
+    return true;
+  }
+
+  if (a.kind === 'clean') {
+    // A wave sweeps from right to left, washing away anything it passes
+    pet.targetX = pet.x;
+    a.sweepX = GRID + 2 - t * 0.075;
+    const before = state.poops.length + state.leftovers.length;
+    const washed = (i: { x: number }) => i.x + 4 > a.sweepX;
+    for (const item of [...state.poops, ...state.leftovers].filter(washed)) spawnSparkles(item.x);
+    state.poops = state.poops.filter(i => !washed(i));
+    state.leftovers = state.leftovers.filter(i => !washed(i));
+    a.cleaned += before - state.poops.length - state.leftovers.length;
+    if (a.sweepX < -4) {
+      if (a.cleaned) {
+        state.happy = clamp(state.happy + CLEAN_HAPPY);
+        say('All clean!', 2500);
+        pet.action = { kind: 'cheer', t0: time };
+      } else {
+        say('Already spotless!', 2000);
+        endAction(time);
+      }
+      save();
+      renderUI();
+    }
+    return false;
+  }
+
+  if (a.kind === 'cheer') {
+    // A big hop and a little hop
+    pet.mood = 'happy';
+    pet.y = t < 450 ? 5 * scale * Math.sin(Math.PI * t / 450)
+          : t < 750 ? 2 * scale * Math.sin(Math.PI * (t - 450) / 300) : 0;
+    const air = pet.y > 0.5;
+    pet.sy += ((air ? 1.1 : 1) - pet.sy) * 0.3;
+    pet.sx += ((air ? 0.92 : 1) - pet.sx) * 0.3;
+    pet.lean += (0 - pet.lean) * 0.2;
+    if (t > 950) endAction(time);
+    return true;
+  }
+
+  // Feeding
+  if (a.stage === 'drop') {
+    // Food falls, bounces once, and settles. The slime waits and watches.
+    a.vy += 0.0006 * dt;
+    a.fy = Math.min(0, a.fy + a.vy * dt);
+    if (a.fy === 0 && a.vy > 0) {
+      if (!a.bounced) { a.bounced = true; a.vy = -0.07; }
+      else if (a.refuse) {
+        // Not hungry: leave it on the ground and shake its head
+        state.leftovers.push({ food: a.food, x: a.fx, at: Date.now() });
+        pet.action = { kind: 'refuse', t0: time };
+        say("I'm full! I'll save it for later.", 2500);
+        save();
+        renderUI();
+        return false;
+      }
+      else a.stage = 'walk';
+    }
+    pet.targetX = pet.x;
+    return false;
+  }
+
+  if (a.stage === 'walk') {
+    // Hurry over and stop right beside the food
+    a.side = Math.sign(pet.x - a.fx) || 1;
+    pet.targetX = a.fx + a.side * (Math.round(v.half * scale) + 3);
+    if (Math.abs(pet.targetX - pet.x) < 6) pet.mouth = 'open';
+    if (Math.abs(pet.targetX - pet.x) < 0.1) { a.stage = 'eat'; a.t0 = time; }
+    return false;
+  }
+
+  // Eating: three chomps, squashing down and lunging toward the food each time
+  const CHOMP = 420, BITES = 3;
+  const k = Math.floor(t / CHOMP), c = (t % CHOMP) / CHOMP;
+  pet.mood = 'happy';
+  if (k < BITES) {
+    if (c > 0.25 && a.bites <= k) { a.bites = k + 1; spawnCrumbs(a.food, a.fx); }
+    // Mouth: open wide, snap shut on the bite, then chew (shut / smile)
+    pet.mouth = c < 0.22 ? 'open'
+              : c < 0.5 ? 'shut'
+              : Math.floor((c - 0.5) / 0.12) % 2 ? 'shut' : null;
+    const squeeze = c < 0.4 ? Math.sin(Math.PI * c / 0.4) : 0;
+    pet.sy = 1 - 0.14 * squeeze;
+    pet.sx = 1 + 0.1 * squeeze;
+    pet.lean = -a.side * (1 + 2 * squeeze) * scale;
+    return true;
+  }
+  // Finished: apply the food's effects and celebrate
+  const f = FOODS[a.food];
+  state.hunger = clamp(state.hunger + f.hunger);
+  state.happy = clamp(state.happy + f.happy);
+  const [lo, hi] = POOP_MIN;
+  state.digest.push(Date.now() + (lo + Math.random() * (hi - lo)) * 60000 / SPEED);
+  say(f.say, 2500);
+  spawnHearts(f.hearts, pet.x, GROUND - v.h * scale);
+  pet.action = { kind: 'cheer', t0: time };
+  tick();
+  return true;
+}
+
+function endAction(time: number) {
+  pet.action = null;
+  pet.y = 0;
+  pet.targetX = pet.x;
+  pet.nextMoveAt = time + 1500;
+  setBusy(false);
+}
+
+export function updatePet(time: number, dt: number) {
+  const v = VARIANTS[state.variant];
+  const scale = stageInfo(state.stage).scale;
+  const margin = Math.round(v.half * scale * 1.25) + 3;
+  pet.mood = null;
+  pet.mouth = null;
+
+  let speed = WALK_SPEED;
+  if (pet.action) {
+    if (updateAction(pet.action, time, dt, v, scale)) return;
+    speed = WALK_SPEED * 1.6;
+  } else if (state.hunger < AUTO_EAT_BELOW && state.leftovers.some(i => !isSpoiled(i))) {
+    // Hungry again, and there's still good food on the ground: go eat it
+    const item = state.leftovers.find(i => !isSpoiled(i))!;
+    state.leftovers = state.leftovers.filter(i => i !== item);
+    pet.action = { kind: 'feed', food: item.food, stage: 'walk', t0: time,
+                   fx: item.x, fy: 0, vy: 0, bounced: true, bites: 0, side: 1, refuse: false };
+    setBusy(true);
+    return;
+  } else if (time > pet.nextMoveAt) {
+    pet.targetX = Math.random() < 0.35 ? pet.x : margin + Math.random() * (GRID - 2 * margin);
+    pet.nextMoveAt = time + 3000 + Math.random() * 5000;
+  }
+
+  const dx = pet.targetX - pet.x;
+  const moving = Math.abs(dx) > 0.05;
+  if (moving) pet.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * dt);
+  const dir = moving ? Math.sign(dx) : 0;
+
+  // Idle: barely-there breathing. Moving: stretch wide, squish down, lean in.
+  const breath = Math.sin(time / 1600) * 0.012;
+  const k = 1 - Math.exp(-dt / 150);
+  pet.sx += ((moving ? 1.2 : 1 + breath) - pet.sx) * k;
+  pet.sy += ((moving ? 0.84 : 1 - breath) - pet.sy) * k;
+  pet.lean += (dir * 2 * scale - pet.lean) * k;
+}
+
+// ---- Drawing -----------------------------------------------------------------
+export function drawPet(stageKey: StageKey) {
+  const v = VARIANTS[state.variant];
+  const col = COLORS[state.color];
+  const scale = stageInfo(stageKey).scale;
+  const cx = Math.round(pet.x);
+  const half = v.half * scale * pet.sx;
+  const h = Math.max(3, Math.round(v.h * scale * pet.sy));
+  const bottom = GROUND - Math.round(pet.y);
+  const top = bottom - h;
+  const rows = bodyRows(v.frac, cx, half, h, pet.lean, bottom);
+
+  drawShadow(rows);
+
+  if (v.extra) v.extra(cx, rows[0][0], pet.lean, stageKey);
+  fillShape(rows, col.body);
+
+  // Shine just inside the upper-left edge (smaller on a baby)
+  const i = Math.min(rows.length - 2, Math.round(rows.length * v.shineAt));
+  px(rows[i][1] + 2, rows[i][0], C.egg);
+  if (stageKey !== 'baby') {
+    px(rows[i][1] + 3, rows[i][0], C.egg);
+    px(rows[i + 1][1] + 2, rows[i + 1][0], C.egg);
+  }
+
+  // Face: placed relative to this body's height and lean, so it always fits
+  const eyeY = top + Math.round(h * v.eyeAt);
+  const eyeT = (eyeY - top) / h;
+  const faceCx = cx + Math.round(pet.lean * (1 - eyeT));
+  const mood = pet.mood || currentMood();
+  if (stageKey === 'baby') drawFace(v.baby, 1, faceCx, eyeY, mood, pet.mouth);
+  else drawFace(v.face, stageKey === 'child' ? 0.8 : 1, faceCx, eyeY, mood, pet.mouth);
+}

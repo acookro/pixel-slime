@@ -1,60 +1,52 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import typescriptLogo from './assets/typescript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.ts'
+// Boot, game loop and input wiring.
+import { GRID } from './config.ts';
+import { ctx, setCtx } from './draw.ts';
+import { state, session, initState, applyElapsedTime, save, growingStage } from './state.ts';
+import { updateEgg, drawIdleEgg, drawHatching, tapEgg } from './egg.ts';
+import { pet, updatePet, drawPet } from './pet.ts';
+import { drawFood } from './food.ts';
+import { drawMesses, drawSweep } from './mess.ts';
+import { updateParticles, drawParticles } from './particles.ts';
+import { loadSettings, applyBackground, renderUI, tick, initUI } from './ui.ts';
+import { applyAdmin, initAdmin } from './admin.ts';
+import { $ } from './util.ts';
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${typescriptLogo}" class="framework" alt="TypeScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.ts</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+let lastTime = 0;
+function animate(time: number) {
+  const dt = lastTime ? Math.min(100, time - lastTime) : 0;
+  lastTime = time;
+  ctx.clearRect(0, 0, GRID, GRID);
 
-<div class="ticks"></div>
+  if (state.phase === 'egg') {
+    updateEgg(time, dt);
+    drawIdleEgg(time);
+  } else if (session.hatchStart !== null) {
+    drawHatching(time - session.hatchStart);
+  } else {
+    updatePet(time, dt);
+    drawPet(growingStage(time));
+    drawMesses(time);
+    drawFood(pet.action);
+    updateParticles(dt);
+    drawParticles();
+    drawSweep(pet.action, time);
+  }
+  requestAnimationFrame(animate);
+}
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://www.typescriptlang.org" target="_blank">
-          <img class="button-icon" src="${typescriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+loadSettings();
+initState();
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+const canvas = $<HTMLCanvasElement>('screen');
+setCtx(canvas.getContext('2d')!);
+canvas.onclick = () => tapEgg();
+initUI();
+initAdmin();
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!)
+applyElapsedTime();
+save();
+applyBackground();
+applyAdmin();
+renderUI();
+setInterval(tick, 1000);
+requestAnimationFrame(animate);

@@ -1,0 +1,49 @@
+// Tunable numbers. Change the game's pacing here.
+
+// Dev-only URL options (not shown in the game):
+//   ?reset            start over with a fresh egg
+//   ?variant=bun      force what hatches (mochi, drop, bun)
+//   ?color=teal       force the colour (moss, mint, lime, teal, sage, plum, rose, lilac)
+//   ?speed=60         make time pass faster (60 = one minute per second)
+export const params = new URLSearchParams(location.search);
+export const SPEED = Number(params.get('speed')) || 1;
+
+// ---- Screen ----------------------------------------------------------------
+export const GRID = 64;
+export const GROUND = 52;          // row the pet and egg sit on
+export const WALK_SPEED = 0.012;   // grid cells per millisecond
+
+// ---- Egg -------------------------------------------------------------------
+export const TAPS_TO_HATCH = 5;
+// Newborns come out hungry
+export const HATCH_STATS = { hunger: 20, happy: 70, energy: 80 };
+
+// ---- Stats -----------------------------------------------------------------
+// How much each stat drops per minute
+export const DECAY_PER_MIN = { hunger: 1.5, happy: 1.0, energy: 0.8 };
+
+// Life stages. "until" is the age in minutes when the next stage starts.
+export type StageKey = 'baby' | 'child' | 'adult';
+export interface Stage { key: StageKey; name: string; scale: number; until: number }
+export const STAGES: Stage[] = [
+  { key: 'baby',  name: 'Baby',  scale: 0.6, until: 60 },
+  { key: 'child', name: 'Child', scale: 0.8, until: 60 * 24 },
+  { key: 'adult', name: 'Adult', scale: 1.0, until: Infinity }
+];
+
+// Simple actions (placeholders until Sleep and Play get real mechanics)
+export const PLAY = { happy: 20, energy: -10 };
+export const SLEEP = { energy: 40 };
+export const CLEAN_HAPPY = 5;      // bonus for cleaning up an actual mess
+
+// ---- Food ------------------------------------------------------------------
+export const FULL_AT = 90;           // won't eat when hunger is this full
+export const AUTO_EAT_BELOW = 60;    // eats leftover food on its own when this hungry
+export const SPOIL_MIN = 45;         // leftover food spoils after this many minutes
+
+// ---- Mess ------------------------------------------------------------------
+export const POOP_MIN = [20, 40];    // a poop shows up this many minutes after a meal
+export const MAX_MESS = 6;           // no more poops once there's this much on screen
+export const TIDY_PER_POOP = 22;     // tidy = 100 - these per mess item
+export const TIDY_PER_SPOILED = 25;
+export const MESS_UNHAPPY_PER_MIN = 0.4;  // extra happiness lost per mess item

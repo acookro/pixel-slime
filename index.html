@@ -1,13 +1,86 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pixel-slime</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Slime</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+
+<div class="topbar"><button id="menu-btn">Menu</button></div>
+
+<div class="screen-wrap">
+  <!-- 64 x 64 pixel grid, scaled up -->
+  <canvas id="screen" width="64" height="64"></canvas>
+
+  <div id="menu" class="hidden">
+    <h2>Menu</h2>
+    <div>
+      <h3>Screen color</h3>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div>
+      <h3>Start over</h3>
+      <div class="row" id="reset-row"><button id="new-egg">New egg</button></div>
+      <div class="row hidden" id="confirm-row">
+        <p style="margin:0 0 6px">Your current slime will be gone for good. Start over?</p>
+        <button id="confirm-yes">Yes, new egg</button>
+        <button id="confirm-no">Cancel</button>
+      </div>
+    </div>
+    <div>
+      <h3>Admin</h3>
+      <label class="slider"><input type="checkbox" id="admin-toggle" style="flex:none"> Show admin controls</label>
+      <div class="row"><button id="open-gallery">View all assets</button></div>
+    </div>
+    <button class="close" id="menu-close">Close</button>
+  </div>
+</div>
+
+<p id="info"></p>
+<p id="mood"></p>
+
+<div id="game-ui" class="hidden">
+  <div class="stats admin-only">
+    <div class="stat"><span class="label">Hunger</span><div class="bar"><div class="fill" id="hunger"></div></div></div>
+    <div class="stat"><span class="label">Happy</span><div class="bar"><div class="fill" id="happy"></div></div></div>
+    <div class="stat"><span class="label">Energy</span><div class="bar"><div class="fill" id="energy"></div></div></div>
+    <div class="stat"><span class="label">Tidy</span><div class="bar"><div class="fill" id="tidy"></div></div></div>
+  </div>
+  <div style="text-align:center" id="actions">
+    <button id="feed">Feed</button>
+    <button id="play">Play</button>
+    <button id="sleep">Sleep</button>
+    <button id="clean">Clean</button>
+  </div>
+  <div style="text-align:center" id="food-menu" class="hidden">
+    <button data-food="berry">Berry</button>
+    <button data-food="cookie">Cookie</button>
+    <button id="food-back">Back</button>
+  </div>
+</div>
+
+<div id="admin" class="admin-only">
+  <h3>Admin</h3>
+  <label class="slider"><span>Hunger</span><input type="range" min="0" max="100" data-stat="hunger"></label>
+  <label class="slider"><span>Happy</span><input type="range" min="0" max="100" data-stat="happy"></label>
+  <label class="slider"><span>Energy</span><input type="range" min="0" max="100" data-stat="energy"></label>
+  <div class="row">
+    <button id="admin-poop">Poop now</button>
+    <button id="admin-spoil">Spoil food</button>
+  </div>
+</div>
+
+<div id="gallery" class="hidden">
+  <div class="gallery-head">
+    <h2>Asset gallery</h2>
+    <button id="gallery-close">Close</button>
+  </div>
+  <div class="gallery-colors">Slime color: <span id="gallery-swatches"></span></div>
+  <div id="gallery-body"></div>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
 </html>
