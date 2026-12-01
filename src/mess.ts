@@ -1,5 +1,8 @@
 // Poop, tidiness, stink and the cleaning sweep.
-import { GRID, GROUND, MAX_MESS, TIDY_PER_POOP, TIDY_PER_SPOILED, type StageKey } from './config.ts';
+import {
+  GRID, GROUND, MAX_MESS, TIDY_PER_POOP, TIDY_PER_SPOILED,
+  POOP_UNHAPPY_PER_MIN, SPOILED_UNHAPPY_PER_MIN, type StageKey
+} from './config.ts';
 import { C } from './palette.ts';
 import { ctx, px, sprite, groundShadow, type Sprite } from './draw.ts';
 import { state } from './state.ts';
@@ -47,6 +50,13 @@ export function tidiness() {
 }
 export function messCount() {
   return state.poops.length + state.leftovers.filter(isSpoiled).length;
+}
+
+// Extra happiness lost per minute because of the mess on screen
+export function messUnhappiness() {
+  const spoiled = state.leftovers.filter(isSpoiled).length;
+  const poops = state.poops.reduce((sum, p) => sum + POOP_UNHAPPY_PER_MIN[p.size], 0);
+  return poops + SPOILED_UNHAPPY_PER_MIN * spoiled;
 }
 
 // Pick a spot on the ground that isn't on top of something else

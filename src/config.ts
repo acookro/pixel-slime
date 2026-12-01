@@ -57,4 +57,7 @@ export const MAX_MESS = 6;           // no more poops once there's this much on 
 // (the life stage it was made at), so a small baby poop costs less.
 export const TIDY_PER_POOP: Record<StageKey, number> = { baby: 20, child: 28, adult: 35 };
 export const TIDY_PER_SPOILED = 25;
-export const MESS_UNHAPPY_PER_MIN = 0.4;  // extra happiness lost per mess item
+// Extra happiness lost per minute for each mess item on screen. Poop is
+// yuckier than spoiled food, and bigger poops are worse.
+export const POOP_UNHAPPY_PER_MIN: Record<StageKey, number> = { baby: 0.35, child: 0.5, adult: 0.6 };
+export const SPOILED_UNHAPPY_PER_MIN = 0.4;
