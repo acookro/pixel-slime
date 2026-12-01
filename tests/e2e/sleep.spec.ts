@@ -77,7 +77,7 @@ test('cleaning around it does not wake it', async ({ game }) => {
 test('runs out of energy mid-game: finishes the game, then passes out', async ({ game }) => {
   await game.hatch();
   await game.setStats({ hunger: 80, energy: 5 });
-  await game.press('play');
+  await game.startGame('hop');
   for (let i = 0; i < 1400 && await game.disabled('play'); i += 20) {
     await game.frames(20);
     if (await game.disabled('play')) expect((await game.save()).asleep, 'not during the game').toBeNull();

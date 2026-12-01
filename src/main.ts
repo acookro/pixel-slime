@@ -7,7 +7,7 @@ import { pet, updatePet, drawPet } from './pet.ts';
 import { drawFood } from './food.ts';
 import { drawMesses, drawSweep, catchUpDigestion } from './mess.ts';
 import { updateParticles, drawParticles } from './particles.ts';
-import { playTap, drawGame } from './play.ts';
+import { playPress, playMove, playRelease, playKey, drawGame } from './play.ts';
 import { updateDim, drawDim } from './sleep.ts';
 import { loadSettings, applyBackground, renderUI, tick, initUI } from './ui.ts';
 import { applyAdmin, initAdmin } from './admin.ts';
@@ -29,7 +29,7 @@ function animate(time: number) {
     drawPet(growingStage(time));
     drawMesses(time);
     drawFood(pet.action);
-    drawGame();
+    drawGame(time);
     // Asleep: the screen dims, but the Z's (and hearts) stay bright
     updateDim(dt);
     drawDim(session.dim);
@@ -49,14 +49,28 @@ setCtx(canvas.getContext('2d')!);
 canvas.onclick = () => {
   if (state.phase === 'egg') tapEgg();
 };
-// ...or hops during the Play mini-game. That reacts on press, not release,
-// so the hop starts the instant the mouse button or finger goes down.
-canvas.onpointerdown = e => {
-  if (e.button === 0) playTap(performance.now());
+// ...or plays the Play mini-games. These react on press, not release, so
+// a hop starts the instant the mouse button or finger goes down. In Catch,
+// holding the left or right half of the screen slides that way.
+const sideOf = (e: PointerEvent) => {
+  const r = canvas.getBoundingClientRect();
+  return e.clientX < r.left + r.width / 2 ? -1 : 1;
 };
-// Space or Up also hops (and doesn't scroll the page or press a button)
+canvas.onpointerdown = e => {
+  if (e.button !== 0 || !playPress(sideOf(e), performance.now())) return;
+  // Keep getting this pointer's events (so letting go is noticed) even if
+  // it leaves the screen
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ }
+};
+canvas.onpointermove = e => { if (e.buttons & 1) playMove(sideOf(e)); };
+canvas.onpointerup = canvas.onpointercancel = () => { playRelease(); };
+// Keys: Space / Up hop, Left / Right (or A / D) slide. Used keys don't
+// scroll the page or press a focused button.
 window.addEventListener('keydown', e => {
-  if ((e.code === 'Space' || e.code === 'ArrowUp') && playTap(performance.now())) e.preventDefault();
+  if (playKey(e.code, true, performance.now())) e.preventDefault();
+});
+window.addEventListener('keyup', e => {
+  if (playKey(e.code, false, performance.now())) e.preventDefault();
 });
 initUI();
 initAdmin();

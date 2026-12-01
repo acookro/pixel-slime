@@ -90,6 +90,12 @@ export class Game {
     }, values);
   }
 
+  // Play → pick a mini-game
+  async startGame(game: 'hop' | 'catch') {
+    await this.press('play');
+    await this.page.click(`[data-game="${game}"]`);
+  }
+
   text(id: string) { return this.page.locator('#' + id).textContent(); }
   disabled(id: string) { return this.page.locator('#' + id).isDisabled(); }
   press(id: string) { return this.page.click('#' + id); }

@@ -61,6 +61,27 @@ export const HOP = {
   ballGapMs: 500         // pause between balls
 };
 
+// Play, "catch": stars and pebbles fall one at a time, and the player holds
+// the left or right side of the screen to slide under the stars and out
+// from under the pebbles.
+export const CATCH = {
+  items: 10,
+  stars: 7,              // the rest are pebbles
+  happyBase: 6,          // happiness for playing at all
+  happyPerStar: 2,       // plus this per star caught (7/7 = +20)
+  pebbleHappy: -3,       // each pebble that lands on it
+  energy: -10,           // playing is tiring
+  cheerAt: 5,            // stars needed for a happy hop at the end
+  moveSpeed: 0.04,       // how fast it slides, pixels per ms
+  // Leeway on top of the time it needs to cross its whole range, in ms.
+  // Starts at the first value and shrinks by the second for each item. Fall
+  // speed is worked out from this and the slime's range, so every slime is
+  // equally hard. Babies get extra leeway.
+  leewayMs: [900, 70],
+  babyExtraMs: 250,
+  gapMs: 400             // pause between items
+};
+
 // Sleep. Energy refills while asleep at each stage's sleepRegen rate.
 export const SLEEP = {
   notTiredAbove: 85,     // won't go to bed with more energy than this

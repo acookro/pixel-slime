@@ -9,7 +9,7 @@ const t1 = HOP_MS * Math.asin(4.5 / HOP_HEIGHT) / Math.PI, t2 = HOP_MS - t1;
 // perfect: taps in the middle of the timing window. early: far too soon.
 // never: doesn't tap at all.
 async function playGame(game: Game, w: number, mode: 'perfect' | 'early' | 'never') {
-  await game.press('play');
+  await game.startGame('hop');
   await game.page.evaluate(([mode, w, t1, t2]) => {
     const screen = document.querySelector<HTMLCanvasElement>('#screen')!;
     // The ball's centre, found by its colour (or null)
@@ -98,7 +98,7 @@ test.describe('hopping', () => {
   test('starts when the mouse button goes down, not on release', async ({ game, page }) => {
     await game.hatch('mochi', 'plum');
     await game.setStats({ hunger: 100, energy: 100 });
-    await game.press('play');
+    await game.startGame('hop');
     await game.frames(200);
     const ground = await bottom(game);
     const box = (await page.locator('#screen').boundingBox())!;

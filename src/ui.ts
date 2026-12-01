@@ -6,7 +6,7 @@ import { VARIANTS } from './slimes.ts';
 import type { FoodKey } from './food.ts';
 import { tidiness } from './mess.ts';
 import { pet, resetPet, startFeed, startClean } from './pet.ts';
-import { startGame, isGame } from './play.ts';
+import { startGame, isGame, type GameKey } from './play.ts';
 import { toggleSleep } from './sleep.ts';
 import { clearParticles } from './particles.ts';
 import { syncAdminPanel } from './admin.ts';
@@ -63,7 +63,7 @@ export function renderUI() {
   $('energy').style.width = state.energy + '%';
   $('tidy').style.width = tidiness() + '%';
   syncAdminPanel();
-  if (state.asleep) showFoodMenu(false);   // passed out with the food menu open
+  if (state.asleep) showMenu(null);   // passed out with the Feed or Play menu open
   updateButtons();
 
   if (Date.now() < session.announce.until) {
@@ -84,9 +84,12 @@ export function renderUI() {
                         : worst[1] < 30 ? lines[worst[0]] : 'Feeling good!';
 }
 
-function showFoodMenu(on: boolean) {
-  $('actions').classList.toggle('hidden', on);
-  $('food-menu').classList.toggle('hidden', !on);
+// Feed and Play open a small menu in place of the action buttons
+// (null: back to the action buttons)
+function showMenu(menu: 'food-menu' | 'play-menu' | null) {
+  $('actions').classList.toggle('hidden', menu !== null);
+  $('food-menu').classList.toggle('hidden', menu !== 'food-menu');
+  $('play-menu').classList.toggle('hidden', menu !== 'play-menu');
 }
 
 // The action buttons are all disabled while the pet is busy. While it's
@@ -98,8 +101,8 @@ export function setBusy(on: boolean) {
 }
 function updateButtons() {
   const asleep = state.phase === 'pet' && state.asleep !== null;
-  document.querySelectorAll<HTMLButtonElement>('#actions button, #food-menu button').forEach(b => {
-    const noWhileAsleep = b.id === 'feed' || b.id === 'play' || b.closest('#food-menu') !== null;
+  document.querySelectorAll<HTMLButtonElement>('#actions button, #food-menu button, #play-menu button').forEach(b => {
+    const noWhileAsleep = b.id === 'feed' || b.id === 'play' || b.closest('#food-menu, #play-menu') !== null;
     b.disabled = busy || (asleep && noWhileAsleep);
   });
   $('sleep').textContent = asleep ? 'Wake up' : 'Sleep';
@@ -126,7 +129,7 @@ function startOver() {
   resetPet();
   clearParticles();
   setBusy(false);
-  showFoodMenu(false);
+  showMenu(null);
   save();
   openMenu(false);
   renderUI();
@@ -134,12 +137,16 @@ function startOver() {
 
 export function initUI() {
   // Actions
-  $('feed').onclick = () => showFoodMenu(true);
-  $('food-back').onclick = () => showFoodMenu(false);
+  $('feed').onclick = () => showMenu('food-menu');
+  $('food-back').onclick = () => showMenu(null);
   document.querySelectorAll<HTMLButtonElement>('[data-food]').forEach(b => {
-    b.onclick = () => { showFoodMenu(false); startFeed(b.dataset.food as FoodKey); };
+    b.onclick = () => { showMenu(null); startFeed(b.dataset.food as FoodKey); };
   });
-  $('play').onclick = startGame;
+  $('play').onclick = () => showMenu('play-menu');
+  $('play-back').onclick = () => showMenu(null);
+  document.querySelectorAll<HTMLButtonElement>('[data-game]').forEach(b => {
+    b.onclick = () => { showMenu(null); startGame(b.dataset.game as GameKey); };
+  });
   $('clean').onclick = startClean;
   $('sleep').onclick = toggleSleep;
 

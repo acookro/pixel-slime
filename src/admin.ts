@@ -13,6 +13,7 @@ import { HEART, HEART_PAL, SPARKLE, Z } from './particles.ts';
 import { SLEEP_SHAPE, drawDim } from './sleep.ts';
 import { drawPips } from './play.ts';
 import { BALL_FRAMES, drawBall } from './hop.ts';
+import { STAR_FRAMES, drawItem } from './catch.ts';
 import { settings, saveSettings, renderUI, openMenu } from './ui.ts';
 import { $, clamp } from './util.ts';
 
@@ -180,7 +181,7 @@ function buildGallery() {
     }
   }
 
-  // Play: the ball rolling, the score markers, and every slime at every
+  // Play, hop over: the ball rolling, the score markers, and every slime at every
   // age at the top of a hop and getting bonked
   row = addSection('Play');
   BALL_FRAMES.forEach((_, i) => addTile(row, 'ball · roll ' + (i + 1), {}, () => drawBall(32, 0, i * 4)));
@@ -194,6 +195,20 @@ function buildGallery() {
       addTile(row, v.name + ' ' + stage + ' · bonk',
         { state: { variant: vk, color, stage }, pet: { mood: 'sad', sx: 1.15, sy: 0.78 } },
         () => { drawPet(stage); drawBall(32 + w + 3, 0, 0); });
+    }
+  }
+
+  // Catch: the star twinkling, the pebble (falling and about to land), and
+  // every slime at every age about to catch a star
+  STAR_FRAMES.forEach((_, i) => addTile(row, 'star · twinkle ' + (i + 1), {}, () => drawItem('star', 32, 24, i)));
+  addTile(row, 'pebble', {}, () => drawItem('pebble', 32, 24));
+  addTile(row, 'pebble · landing', {}, () => drawItem('pebble', 32, GROUND - 6));
+  for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
+    for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
+      const top = GROUND - Math.round(v.h * stageInfo(stage).scale);
+      addTile(row, v.name + ' ' + stage + ' · catching',
+        { state: { variant: vk, color, stage }, pet: { mood: 'happy', mouth: 'open' } },
+        () => { drawPet(stage); drawItem('star', 32, top - 10, 0); });
     }
   }
 

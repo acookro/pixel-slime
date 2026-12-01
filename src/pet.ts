@@ -13,6 +13,7 @@ import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop } from './mess.ts';
 import { spawnBits, spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
 import type { GameAction } from './play.ts';
 import { updateHop } from './hop.ts';
+import { updateCatch } from './catch.ts';
 import { updateDoze, updateWake, updateSleeping } from './sleep.ts';
 import { renderUI, setBusy, tick } from './ui.ts';
 import { clamp } from './util.ts';
@@ -146,6 +147,7 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
   const t = time - a.t0;
 
   if (a.kind === 'hop') return updateHop(a, time, dt, v, scale);
+  if (a.kind === 'catch') return updateCatch(a, time, dt, v, scale);
   if (a.kind === 'doze') return updateDoze(a, time, scale);
   if (a.kind === 'wake') return updateWake(a, time);
 
