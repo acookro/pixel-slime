@@ -29,6 +29,7 @@ src/
   mess.ts        poop, tidiness, stink, sweep
   particles.ts   crumbs, hearts, sparkles
   play.ts        the Play mini-game (hop over)
+  sleep.ts       Sleep button, doze / pass-out / wake animations, Z's, screen dimming
   ui.ts          DOM: info/mood text, buttons, meters, menu
   admin.ts       admin panel, sliders, asset gallery
 ```
@@ -55,6 +56,8 @@ src/
 - **Mood:** sleepy if energy < 30, sad if tidy < 50, happy if happy ≥ 50 and hunger ≥ 30, otherwise sad.
 - **Feed:** Berry (+30 hunger, +5 happy) or Cookie (+12 / +12). Food fills hunger more for younger slimes: ×1.5 for a baby, ×1.2 for a child. The food drops, the slime walks over and takes three chomps (mouth open, shut, chew), then hops and hearts float up. Play is the bigger happiness source (up to +20).
 - **Play:** a "hop over" mini-game. The slime moves to the left side, 5 balls roll in from the right one at a time, and the player taps the screen (or presses Space / Up) to hop over each. A ball that hits it on the ground bonks it (squish, sad face) and bounces off. Markers along the top show cleared / missed balls. Each ball comes faster; ball speed is worked out from the slime's width so every slime is equally hard, and babies get extra leeway. Reward: +5 happy for playing plus +3 per clear (5/5 = +20), −10 energy. 3 or more clears end with a happy hop and hearts.
+- **Sleep:** the Sleep button puts it to bed (it refuses with energy above 85). It settles down flat, breathes slowly, the screen dims and Z's float up. While asleep energy refills (baby 4, child 3, adult 2.5 per minute), hunger and boredom drain at half speed (mess drain stays full), it won't eat or play (Feed / Play disabled; Clean still works), and Sleep becomes Wake up. It wakes by itself when energy is full ("Good morning!"). Woken early with energy below 60 it's grumpy: −10 happy and a sad face for a few seconds.
+- **Passing out:** if energy hits 0 it sways dizzily and flops over asleep on its own (after finishing whatever it's doing). Whenever it wakes from that it pays −30 happy, with a sad face. The time catch-up handles falling asleep, waking and passing out while the page is closed, at the right moments.
 - **Full** (hunger ≥ 90): the food still drops, the slime shakes its head, and the food stays as a leftover. It eats leftovers on its own when hunger < 60. Leftovers spoil after 45 min.
 - **Poop:** due 20–40 min after each meal (at most 6 messes on screen). When one is due and the slime is free, it walks to a spot with room if needed, squats and strains (sleepy face), the poop plops out right beside it, and it scoots away. Poop comes in three sizes, matching the life stage when it was made (a baby's poop stays small after it grows). Poops that came due while the page was closed appear at random spots on load. Each mess item makes happiness drop faster: +0.4 per minute per spoiled food, and per poop by its size (baby 0.35, child 0.5, adult 0.6).
 - **Clean:** a wave sweeps right to left and removes everything it passes.
@@ -78,6 +81,6 @@ src/
 
 1. Port the prototype into modules (no behavior changes).
 2. Deploy to GitHub Pages and add a README with a GIF.
-3. Sleep: the screen dims, the slime flattens and breathes slowly, Z's float up, and it won't eat or play while asleep.
+3. Sleep: the screen dims, the slime flattens and breathes slowly, Z's float up, and it won't eat or play while asleep. (Done, plus passing out from exhaustion.)
 4. Play: a small mini-game. (First version done: hop over.)
 5. Consequences: sickness from too many treats or too much mess, plus a Medicine action.

@@ -5,7 +5,8 @@ import { state, setState, session, newState, save, stageInfo, applyElapsedTime }
 import { VARIANTS } from './slimes.ts';
 import type { FoodKey } from './food.ts';
 import { tidiness } from './mess.ts';
-import { pet, resetPet, startFeed, startClean, startPlay, sleep } from './pet.ts';
+import { pet, resetPet, startFeed, startClean, startPlay } from './pet.ts';
+import { toggleSleep } from './sleep.ts';
 import { clearParticles } from './particles.ts';
 import { syncSliders } from './admin.ts';
 import { $ } from './util.ts';
@@ -53,16 +54,22 @@ export function renderUI() {
   }
 
   $('info').textContent = COLORS[state.color].name + ' ' + VARIANTS[state.variant].name +
-    ' · ' + stageInfo(state.stage).name;
+    ' · ' + stageInfo(state.stage).name + (state.asleep ? ' · Asleep' : '');
 
   $('hunger').style.width = state.hunger + '%';
   $('happy').style.width = state.happy + '%';
   $('energy').style.width = state.energy + '%';
   $('tidy').style.width = tidiness() + '%';
   syncSliders();
+  if (state.asleep) showFoodMenu(false);   // passed out with the food menu open
+  updateButtons();
 
   if (Date.now() < session.announce.until) {
     $('mood').textContent = session.announce.text;
+    return;
+  }
+  if (state.asleep) {
+    $('mood').textContent = state.asleep.passedOut ? 'Zzz... (out cold)' : 'Zzz...';
     return;
   }
   const worst = Object.entries({ hunger: state.hunger, happy: state.happy, energy: state.energy, tidy: tidiness() })
@@ -79,9 +86,20 @@ function showFoodMenu(on: boolean) {
   $('food-menu').classList.toggle('hidden', !on);
 }
 
-// Disable the action buttons while the pet is busy
-export function setBusy(busy: boolean) {
-  document.querySelectorAll<HTMLButtonElement>('#actions button, #food-menu button').forEach(b => { b.disabled = busy; });
+// The action buttons are all disabled while the pet is busy. While it's
+// asleep it won't eat or play, and Sleep becomes Wake up.
+let busy = false;
+export function setBusy(on: boolean) {
+  busy = on;
+  updateButtons();
+}
+function updateButtons() {
+  const asleep = state.phase === 'pet' && state.asleep !== null;
+  document.querySelectorAll<HTMLButtonElement>('#actions button, #food-menu button').forEach(b => {
+    const noWhileAsleep = b.id === 'feed' || b.id === 'play' || b.closest('#food-menu') !== null;
+    b.disabled = busy || (asleep && noWhileAsleep);
+  });
+  $('sleep').textContent = asleep ? 'Wake up' : 'Sleep';
 }
 
 // ---- Menu --------------------------------------------------------------------
@@ -100,6 +118,8 @@ function startOver() {
   session.hatchStart = null;
   session.grow = null;
   session.announce = { text: '', until: 0 };
+  session.dim = 0;
+  session.wokeGrumpy = false;
   resetPet();
   clearParticles();
   setBusy(false);
@@ -118,7 +138,7 @@ export function initUI() {
   });
   $('play').onclick = startPlay;
   $('clean').onclick = startClean;
-  $('sleep').onclick = sleep;
+  $('sleep').onclick = toggleSleep;
 
   // Screen colour swatches
   for (const [key, bg] of Object.entries(BACKGROUNDS)) {

@@ -8,6 +8,7 @@ import { drawFood } from './food.ts';
 import { drawMesses, drawSweep, catchUpDigestion } from './mess.ts';
 import { updateParticles, drawParticles } from './particles.ts';
 import { playTap, drawPlay } from './play.ts';
+import { updateDim, drawDim } from './sleep.ts';
 import { loadSettings, applyBackground, renderUI, tick, initUI } from './ui.ts';
 import { applyAdmin, initAdmin } from './admin.ts';
 import { $ } from './util.ts';
@@ -29,6 +30,9 @@ function animate(time: number) {
     drawMesses(time);
     drawFood(pet.action);
     drawPlay();
+    // Asleep: the screen dims, but the Z's (and hearts) stay bright
+    updateDim(dt);
+    drawDim(session.dim);
     updateParticles(dt);
     drawParticles();
     drawSweep(pet.action, time);
@@ -59,6 +63,10 @@ initAdmin();
 
 applyElapsedTime();
 catchUpDigestion();
+// If it's asleep when the page opens, it's already lying down in the dark
+// (no lying-down animation)
+pet.sleeping = state.asleep !== null;
+session.dim = pet.sleeping ? 1 : 0;
 save();
 applyBackground();
 applyAdmin();

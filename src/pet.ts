@@ -1,16 +1,18 @@
-// The pet on screen: movement, actions (feed, refuse, clean, cheer, poop, play) and drawing.
+// The pet on screen: movement, actions (feed, refuse, clean, cheer, poop,
+// play, doze, wake) and drawing.
 import {
   GRID, GROUND, WALK_SPEED, FULL_AT, AUTO_EAT_BELOW, POOP_MIN, SPEED,
-  SLEEP, CLEAN_HAPPY, type StageKey
+  CLEAN_HAPPY, type StageKey
 } from './config.ts';
 import { C, COLORS } from './palette.ts';
 import { px, fillShape, bodyRows, drawShadow, drawFace } from './draw.ts';
-import { state, save, say, stageInfo, currentMood, applyElapsedTime } from './state.ts';
+import { state, session, save, say, stageInfo, currentMood, applyElapsedTime } from './state.ts';
 import { VARIANTS, type Mood, type Mouth, type Variant } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
 import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop } from './mess.ts';
 import { spawnBits, spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
 import { newPlayAction, updatePlay, type PlayAction } from './play.ts';
+import { updateDoze, updateWake, updateSleeping } from './sleep.ts';
 import { renderUI, setBusy, tick } from './ui.ts';
 import { clamp } from './util.ts';
 
@@ -30,7 +32,11 @@ export type Action =
   // beside it. petX: where it squats. poopX: where the poop lands.
   | { kind: 'poop'; stage: 'walk' | 'strain'; t0: number; petX: number; poopX: number; popped: boolean }
   // The hop-over mini-game (see play.ts)
-  | PlayAction;
+  | PlayAction
+  // Lying down to sleep, or passing out (sways dizzily, then flops)
+  | { kind: 'doze'; t0: number; passedOut: boolean }
+  // Waking up with a stretch (grumpy: a sad face)
+  | { kind: 'wake'; t0: number; grumpy: boolean };
 
 // Pooping: how squashed it gets while straining, and when the poop comes out
 export const SQUAT = { sx: 1.12, sy: 0.84 };
@@ -39,16 +45,23 @@ const STRAIN_START = 200, POP_AT = 1100, RELIEF_MS = 500;
 // sx / sy: stretch factors. lean: how far the top tilts toward travel.
 // y: how high it is off the ground (for hops). action: what it's busy doing.
 // mood: a temporary face that overrides its real mood. mouth: eating mouth.
+// sleeping: lying asleep on screen (it lags state.asleep by the doze and
+// wake animations). nextZ: when the next Z floats up. grumpyUntil: shows a
+// sad face until then, after a grumpy wake-up.
 export interface Pet {
   x: number; targetX: number; nextMoveAt: number;
   sx: number; sy: number; lean: number; y: number;
   action: Action | null;
   mood: Mood | null;
   mouth: Mouth | null;
+  sleeping: boolean;
+  nextZ: number;
+  grumpyUntil: number;
 }
 export const pet: Pet = {
   x: 32, targetX: 32, nextMoveAt: 0, sx: 1, sy: 1, lean: 0, y: 0,
-  action: null, mood: null, mouth: null
+  action: null, mood: null, mouth: null,
+  sleeping: false, nextZ: 0, grumpyUntil: 0
 };
 
 // Put the pet back in the middle, doing nothing (for a new egg)
@@ -56,6 +69,8 @@ export function resetPet() {
   pet.x = pet.targetX = 32;
   pet.action = null;
   pet.y = 0;
+  pet.sleeping = false;
+  pet.grumpyUntil = 0;
 }
 
 // ---- Starting actions --------------------------------------------------------
@@ -129,11 +144,6 @@ export function startPlay() {
   renderUI();
 }
 
-export function sleep() {
-  state.energy = clamp(state.energy + SLEEP.energy);
-  tick();
-}
-
 // ---- Running actions ---------------------------------------------------------
 // Runs the current action. Returns true if the action set the body's shape
 // itself this frame (so the normal walking/idle shape is skipped).
@@ -141,6 +151,8 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
   const t = time - a.t0;
 
   if (a.kind === 'play') return updatePlay(a, time, dt, v, scale);
+  if (a.kind === 'doze') return updateDoze(a, time, scale);
+  if (a.kind === 'wake') return updateWake(a, time);
 
   if (a.kind === 'refuse') {
     // Shake its head "no"
@@ -167,7 +179,9 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
       if (a.cleaned) {
         state.happy = clamp(state.happy + CLEAN_HAPPY);
         say('All clean!', 2500);
-        pet.action = { kind: 'cheer', t0: time };
+        // A happy hop, unless it's asleep (it just sleeps on)
+        if (pet.sleeping) endAction(time);
+        else pet.action = { kind: 'cheer', t0: time };
       } else {
         say('Already spotless!', 2000);
         endAction(time);
@@ -304,13 +318,29 @@ export function updatePet(time: number, dt: number) {
   const v = VARIANTS[state.variant];
   const scale = stageInfo(state.stage).scale;
   const margin = wanderMargin(v, scale);
-  pet.mood = null;
+  // A grumpy face lingers for a while after a bad wake-up
+  pet.mood = time < pet.grumpyUntil ? 'sad' : null;
   pet.mouth = null;
+
+  // Falling asleep or waking up: the state changes first (from the Sleep
+  // button, or the clock), and the pet catches up once it's free
+  if (!pet.action && state.asleep && !pet.sleeping) {
+    pet.action = { kind: 'doze', t0: time, passedOut: state.asleep.passedOut };
+    setBusy(true);
+  } else if (!pet.action && !state.asleep && pet.sleeping) {
+    pet.sleeping = false;
+    pet.action = { kind: 'wake', t0: time, grumpy: session.wokeGrumpy };
+    setBusy(true);
+  }
 
   let speed = WALK_SPEED;
   if (pet.action) {
     if (updateAction(pet.action, time, dt, v, scale)) return;
+    if (pet.sleeping) { updateSleeping(time, dt, v, scale); return; }   // e.g. cleaning around it
     speed = WALK_SPEED * 1.6;
+  } else if (pet.sleeping) {
+    updateSleeping(time, dt, v, scale);
+    return;
   } else if (poopDue() && Math.abs(pet.targetX - pet.x) < 0.1) {
     // A meal is ready to come out, and it has stopped walking
     startPoop(time, v, scale);

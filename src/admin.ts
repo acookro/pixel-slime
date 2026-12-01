@@ -9,7 +9,8 @@ import { FOODS, isSpoiled, type FoodKey } from './food.ts';
 import { freeSpot, drawMesses } from './mess.ts';
 import { pet, drawPet, SQUAT, poopDistance, type Pet } from './pet.ts';
 import { drawEgg, drawHatching } from './egg.ts';
-import { HEART, HEART_PAL, SPARKLE } from './particles.ts';
+import { HEART, HEART_PAL, SPARKLE, Z } from './particles.ts';
+import { SLEEP_SHAPE, drawDim } from './sleep.ts';
 import { BALL_FRAMES, drawBall, drawPips } from './play.ts';
 import { settings, saveSettings, renderUI, openMenu } from './ui.ts';
 import { $, clamp } from './util.ts';
@@ -151,6 +152,26 @@ function buildGallery() {
       addTile(row, v.name + ' ' + stage + ' · bonk',
         { state: { variant: vk, color, stage }, pet: { mood: 'sad', sx: 1.15, sy: 0.78 } },
         () => { drawPet(stage); drawBall(32 + w + 3, 0, 0); });
+    }
+  }
+
+  // Sleep: the Z, and every slime at every age asleep (dimmed, with a Z)
+  // and passing out (swaying dizzily)
+  row = addSection('Sleep');
+  addTile(row, 'Z', {}, () => { drawDim(1); sprite(Z, 30, 30); });
+  for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
+    for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
+      const scale = stageInfo(stage).scale;
+      addTile(row, v.name + ' ' + stage + ' · asleep',
+        { state: { variant: vk, color, stage }, pet: { mood: 'sleepy', sx: SLEEP_SHAPE.sx, sy: SLEEP_SHAPE.sy } },
+        () => {
+          drawPet(stage);
+          drawDim(1);
+          sprite(Z, 32 + Math.round(v.half * scale * 0.5), GROUND - Math.round(v.h * scale * SLEEP_SHAPE.sy) - 9);
+        });
+      addTile(row, v.name + ' ' + stage + ' · passing out',
+        { state: { variant: vk, color, stage }, pet: { mood: 'sleepy', lean: 2.5 * Math.max(0.5, scale), sx: 1.04, sy: 0.92 } },
+        () => drawPet(stage));
     }
   }
 

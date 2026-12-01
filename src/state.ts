@@ -1,17 +1,17 @@
 import {
-  params, SPEED, STAGES,
+  params, SPEED, STAGES, SLEEP,
   type StageKey, type StatKey
 } from './config.ts';
 import { COLORS, type ColorKey } from './palette.ts';
 import { VARIANTS, type Mood, type VariantKey } from './slimes.ts';
 import type { FoodKey } from './food.ts';
 import { messUnhappiness, tidiness } from './mess.ts';
+import { pet } from './pet.ts';
 import { clamp, pickKey, isKey } from './util.ts';
 
 const KEY = 'pixel-slime-v5';
 
 export type { StatKey };
-const STATS: StatKey[] = ['hunger', 'happy', 'energy'];
 export interface Leftover { food: FoodKey; x: number; at: number }
 export interface Poop { x: number; at: number; size: StageKey }
 
@@ -28,6 +28,9 @@ export interface State {
   hunger: number;
   happy: number;
   energy: number;
+  // Set while it's asleep. passedOut: it collapsed from exhaustion (and will
+  // wake up unhappy).
+  asleep: { since: number; passedOut: boolean } | null;
   lastSeen: number;
 }
 
@@ -40,7 +43,9 @@ export function setState(s: State) { state = s; }
 export const session = {
   hatchStart: null as number | null,                     // set while the hatching animation plays
   grow: null as { start: number; from: StageKey } | null, // set while the growing animation plays
-  announce: { text: '', until: 0 }
+  announce: { text: '', until: 0 },
+  wokeGrumpy: false,      // the last wake-up was a grumpy one (for its animation)
+  dim: 0                  // how dark the screen is (0 to 1), fades with sleep
 };
 
 export function say(text: string, ms = 4000) {
@@ -58,6 +63,7 @@ export function newState(): State {
     stage: 'baby', bornAt: null,
     leftovers: [], poops: [], digest: [],
     hunger: 100, happy: 100, energy: 100,
+    asleep: null,
     lastSeen: Date.now()
   };
 }
@@ -77,6 +83,7 @@ export function initState() {
   state.poops = state.poops || [];
   for (const p of state.poops) p.size = p.size || 'adult';   // saved before poops had sizes
   state.digest = state.digest || [];
+  state.asleep = state.asleep || null;
 }
 
 export const stageInfo = (key: StageKey) => STAGES.find(s => s.key === key)!;
@@ -85,29 +92,43 @@ const ageAt = (time: number) => (time - state.bornAt!) * SPEED / 60000;
 const ageMinutes = () => ageAt(Date.now());
 const stageForAge = (min: number) => STAGES.find(s => min < s.until)!.key;
 
-// How much each stat drops between two ages (in minutes). Each life stage
-// has its own rates, so time spent in each stage is counted separately
-// (this matters when it grew up while the page was closed).
-function decayBetween(fromAge: number, toAge: number): Record<StatKey, number> {
-  const drop = { hunger: 0, happy: 0, energy: 0 };
-  let start = 0;
-  for (const s of STAGES) {
-    const minutes = Math.max(0, Math.min(toAge, s.until) - Math.max(fromAge, start));
-    for (const stat of STATS) drop[stat] += s.decay[stat] * minutes;
-    start = s.until;
-  }
-  return drop;
-}
-
-// Make the pet "live" while the page was closed, and grow it when it's time
+// Make the pet "live" while the page was closed (and between ticks), and
+// grow it when it's time.
+//
+// Time is played forward in pieces. A piece ends at a birthday (each life
+// stage has its own rates), when it wakes up (energy full), or when it
+// passes out (energy empty), so all of those happen at the right moment
+// even if the page was closed for hours.
 export function applyElapsedTime() {
   const now = Date.now();
   if (state.phase === 'pet') {
-    const minutes = (now - state.lastSeen) * SPEED / 60000;
-    const drop = decayBetween(ageAt(state.lastSeen), ageAt(now));
-    for (const stat of STATS) state[stat] = clamp(state[stat] - drop[stat]);
-    // Living in a mess makes it unhappy faster
-    state.happy = clamp(state.happy - messUnhappiness() * minutes);
+    let minutes = (now - state.lastSeen) * SPEED / 60000;
+    let age = ageAt(state.lastSeen);
+    // Living in a mess makes it unhappy faster, asleep or not
+    const messDrain = messUnhappiness();
+    // It never passes out in the middle of something (eating, playing...):
+    // it finishes first, and passes out on the next tick
+    const canPassOut = pet.action === null;
+
+    while (minutes > 0) {
+      if (state.asleep && state.energy >= 100) { wakeUp(); continue; }
+      if (!state.asleep && state.energy <= 0 && canPassOut) { passOut(now - minutes * 60000 / SPEED); continue; }
+
+      const stage = STAGES.find(s => age < s.until)!;
+      let dt = Math.min(minutes, stage.until - age);
+      if (state.asleep) dt = Math.min(dt, (100 - state.energy) / stage.sleepRegen);
+      else if (canPassOut) dt = Math.min(dt, state.energy / stage.decay.energy);
+      dt = Math.max(dt, 1e-9);   // always make progress
+
+      const drain = state.asleep ? SLEEP.drainFactor : 1;
+      state.hunger = clamp(state.hunger - stage.decay.hunger * drain * dt);
+      state.happy = clamp(state.happy - (stage.decay.happy * drain + messDrain) * dt);
+      state.energy = clamp(state.energy + (state.asleep ? stage.sleepRegen : -stage.decay.energy) * dt);
+      if (state.energy > 99.9999) state.energy = 100;
+      if (state.energy < 0.0001) state.energy = 0;
+      age += dt;
+      minutes -= dt;
+    }
 
     // Meals that are due to come out are handled by the pet (see startPoop),
     // or by catchUpDigestion if they came due while the page was closed.
@@ -121,6 +142,32 @@ export function applyElapsedTime() {
     }
   }
   state.lastSeen = now;
+}
+
+// ---- Sleep -----------------------------------------------------------------
+// at: when it happened (it may have been while the page was closed)
+export function fallAsleep(at: number, passedOut: boolean) {
+  state.asleep = { since: at, passedOut };
+}
+
+function passOut(at: number) {
+  fallAsleep(at, true);
+  say('It passed out from exhaustion!');
+}
+
+// Wakes it up. early: woken by the player, not because it was rested.
+// Returns true if it woke up grumpy.
+export function wakeUp(early = false) {
+  const passedOut = state.asleep?.passedOut ?? false;
+  const tired = early && state.energy < SLEEP.grumpyBelow;
+  state.happy = clamp(state.happy + (passedOut ? SLEEP.passOutHappy : 0) + (tired ? SLEEP.earlyWakeHappy : 0));
+  state.asleep = null;
+  const grumpy = passedOut || tired;
+  session.wokeGrumpy = grumpy;
+  say(passedOut ? 'Ugh... I passed out. I feel awful.'
+    : tired ? 'Five more minutes...'
+    : 'Good morning!', grumpy ? 4000 : 2500);
+  return grumpy;
 }
 
 // Growing: flicker between the old and new size, like the classic handhelds

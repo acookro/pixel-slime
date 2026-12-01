@@ -6,9 +6,11 @@ import { FOODS, type FoodKey } from './food.ts';
 export const HEART = ['.#.#.', '#####', '.###.', '..#..'];
 export const HEART_PAL = { '#': '#a8506c' };
 export const SPARKLE = ['.o.', 'ooo', '.o.'];
+// A sleepy Z, in the light shine colour so it shows on the dimmed screen
+export const Z = ['oooo', '..o.', '.o..', 'oooo'];
 
 interface Particle {
-  kind: 'crumb' | 'heart' | 'sparkle';
+  kind: 'crumb' | 'heart' | 'sparkle' | 'z';
   x: number; y: number;
   vx: number; vy: number;
   life: number;
@@ -47,6 +49,11 @@ export function spawnSparkles(x: number) {
   }
 }
 
+// A Z that drifts up and to the right, swaying, above a sleeping slime
+export function spawnZ(x: number, y: number) {
+  particles.push({ kind: 'z', x, y: y - 4, vx: 0.003, vy: -0.006, life: 2400, age: 0 });
+}
+
 export function updateParticles(dt: number) {
   for (const p of particles) {
     p.age += dt;
@@ -57,6 +64,7 @@ export function updateParticles(dt: number) {
       p.y += p.vy * dt;
       if (p.y >= GROUND - 1) { p.y = GROUND - 1; p.vx = 0; p.vy = 0; }
     } else {
+      p.x += p.vx * dt;     // only Z's drift sideways
       p.y += p.vy * dt;
     }
   }
@@ -70,6 +78,7 @@ export function drawParticles() {
     if (p.life - p.age < 250 && Math.floor(p.age / 60) % 2) continue;
     if (p.kind === 'crumb') px(Math.round(p.x), Math.round(p.y), p.colour!);
     else if (p.kind === 'sparkle') sprite(SPARKLE, Math.round(p.x) - 1, Math.round(p.y) - 1);
+    else if (p.kind === 'z') sprite(Z, Math.round(p.x + Math.sin(p.age / 350) * 1.5), Math.round(p.y));
     else sprite(HEART, Math.round(p.x), Math.round(p.y), HEART_PAL);
   }
 }

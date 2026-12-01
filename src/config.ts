@@ -28,16 +28,18 @@ export interface Stage {
   until: number;                       // age in minutes when the next stage starts
   decay: Record<StatKey, number>;      // how much each stat drops per minute
   foodFill: number;                    // multiplies how much hunger food fills
+  sleepRegen: number;                  // energy regained per minute while asleep
 }
 
-// Younger slimes get hungry, bored and tired faster, but food fills them up more
+// Younger slimes get hungry, bored and tired faster, but food fills them up
+// more and they recover faster when they sleep
 export const STAGES: Stage[] = [
   { key: 'baby',  name: 'Baby',  scale: 0.5, until: 60,
-    decay: { hunger: 3.0, happy: 1.5, energy: 1.6 }, foodFill: 1.5 },
+    decay: { hunger: 3.0, happy: 1.5, energy: 1.6 }, foodFill: 1.5, sleepRegen: 4 },
   { key: 'child', name: 'Child', scale: 0.8, until: 60 * 24,
-    decay: { hunger: 2.0, happy: 1.2, energy: 1.1 }, foodFill: 1.2 },
+    decay: { hunger: 2.0, happy: 1.2, energy: 1.1 }, foodFill: 1.2, sleepRegen: 3 },
   { key: 'adult', name: 'Adult', scale: 1.0, until: Infinity,
-    decay: { hunger: 1.5, happy: 1.0, energy: 0.8 }, foodFill: 1.0 }
+    decay: { hunger: 1.5, happy: 1.0, energy: 0.8 }, foodFill: 1.0, sleepRegen: 2.5 }
 ];
 
 // Play: the "hop over" mini-game. Balls roll in one at a time and the
@@ -59,8 +61,16 @@ export const PLAY = {
   ballGapMs: 500         // pause between balls
 };
 
-// Placeholder until Sleep gets a real mechanic
-export const SLEEP = { energy: 40 };
+// Sleep. Energy refills while asleep at each stage's sleepRegen rate.
+export const SLEEP = {
+  notTiredAbove: 85,     // won't go to bed with more energy than this
+  drainFactor: 0.5,      // hunger and boredom drain at this fraction while asleep
+  grumpyBelow: 60,       // woken up with less energy than this: grumpy
+  earlyWakeHappy: -10,   // happiness lost when woken up early
+  passOutHappy: -30,     // happiness lost when it wakes up after passing out
+  grumpyMs: 4000,        // how long the grumpy face lasts after waking
+  zEveryMs: 1400         // how often a Z floats up
+};
 export const CLEAN_HAPPY = 5;      // bonus for cleaning up an actual mess
 
 // ---- Food ------------------------------------------------------------------
