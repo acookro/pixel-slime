@@ -30,12 +30,12 @@ export interface Stage {
   foodFill: number;                    // multiplies how much hunger food fills
 }
 
-// Younger slimes get hungry and bored faster, but food fills them up more
+// Younger slimes get hungry, bored and tired faster, but food fills them up more
 export const STAGES: Stage[] = [
   { key: 'baby',  name: 'Baby',  scale: 0.6, until: 60,
-    decay: { hunger: 3.0, happy: 1.5, energy: 0.8 }, foodFill: 1.5 },
+    decay: { hunger: 3.0, happy: 1.5, energy: 1.6 }, foodFill: 1.5 },
   { key: 'child', name: 'Child', scale: 0.8, until: 60 * 24,
-    decay: { hunger: 2.0, happy: 1.2, energy: 0.8 }, foodFill: 1.2 },
+    decay: { hunger: 2.0, happy: 1.2, energy: 1.1 }, foodFill: 1.2 },
   { key: 'adult', name: 'Adult', scale: 1.0, until: Infinity,
     decay: { hunger: 1.5, happy: 1.0, energy: 0.8 }, foodFill: 1.0 }
 ];
