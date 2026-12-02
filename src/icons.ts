@@ -18,9 +18,8 @@ const icons = (): Record<string, Icon> => ICONS ??= {
   feed:   { s: FOODS.berry.frames[0], pal: FOODS.berry.pal },
   play:   { s: BALL_FRAMES[0], pal: BALL_PAL },
   sleep:  { s: ['...###.', '.##yy#.', '#yy##..', '#yy#...', '#yy##..', '.##yy#.', '...###.'], pal: YELLOW },   // crescent moon
-  wake:   { s: ['..#.#..', '.#####.', '##yyy##', '.#yyy#.', '##yyy##', '.#####.', '..#.#..'], pal: YELLOW },   // sun
-  // sparkles: a big 4-point one and a small one ("squeaky clean")
-  clean:  { s: ['......#..', '.....#y#.', '...#..#..', '..#y#....', '.##y##...', '#yyoyy#..', '.##y##...', '..#y#....', '...#.....'], pal: YELLOW },
+  wake:   { s: ['....#....', '.#..#..#.', '..#...#..', '...###...', '..#yyy#..', '.#yyyyy#.', '#########'], pal: YELLOW },   // sunrise
+  clean:  { s: ['...#...', '..#o#..', '.#ooo#.', '#ooooo#', '.#ooo#.', '..#o#..', '...#...'] },                // sparkle
   // Feed and Play menus
   berry:  { s: FOODS.berry.frames[0], pal: FOODS.berry.pal },
   cookie: { s: FOODS.cookie.frames[0], pal: FOODS.cookie.pal },
