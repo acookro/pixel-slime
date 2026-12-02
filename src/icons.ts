@@ -19,7 +19,8 @@ const icons = (): Record<string, Icon> => ICONS ??= {
   play:   { s: BALL_FRAMES[0], pal: BALL_PAL },
   sleep:  { s: ['...###.', '.##yy#.', '#yy##..', '#yy#...', '#yy##..', '.##yy#.', '...###.'], pal: YELLOW },   // crescent moon
   wake:   { s: ['..#.#..', '.#####.', '##yyy##', '.#yyy#.', '##yyy##', '.#####.', '..#.#..'], pal: YELLOW },   // sun
-  clean:  { s: ['...#...', '..#o#..', '.#ooo#.', '#ooooo#', '.#ooo#.', '..#o#..', '...#...'] },                // sparkle
+  // sparkles: a big 4-point one and a small one ("squeaky clean")
+  clean:  { s: ['......#..', '.....#y#.', '...#..#..', '..#y#....', '.##y##...', '#yyoyy#..', '.##y##...', '..#y#....', '...#.....'], pal: YELLOW },
   // Feed and Play menus
   berry:  { s: FOODS.berry.frames[0], pal: FOODS.berry.pal },
   cookie: { s: FOODS.cookie.frames[0], pal: FOODS.cookie.pal },

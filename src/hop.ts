@@ -31,14 +31,15 @@ export interface HopAction {
 }
 
 // ---- Art ---------------------------------------------------------------------
-// A small ball with a fixed shine and a spot that turns as it rolls
-// (counterclockwise, since it rolls to the left)
-export const BALL_PAL = { b: '#c47a6a', s: '#7a4a44' };
+// A beach ball: red, cream and blue wedges that turn as it rolls
+// (counterclockwise, since it rolls to the left; each frame is the last
+// one turned a quarter)
+export const BALL_PAL = { r: '#c47a6a', w: '#e6efc4', b: '#6f8fb0' };
 export const BALL_FRAMES: Sprite[] = [
-  ['.###.', '#osb#', '#bbb#', '#bbb#', '.###.'],
-  ['.###.', '#obb#', '#sbb#', '#bbb#', '.###.'],
-  ['.###.', '#obb#', '#bbb#', '#bsb#', '.###.'],
-  ['.###.', '#obb#', '#bbs#', '#bbb#', '.###.']
+  ['.###.', '#rrw#', '#rwb#', '#wbb#', '.###.'],
+  ['.###.', '#wbb#', '#rwb#', '#rrw#', '.###.'],
+  ['.###.', '#bbw#', '#bwr#', '#wrr#', '.###.'],
+  ['.###.', '#wrr#', '#bwr#', '#bbw#', '.###.']
 ];
 const BALL_SIZE = 5;
 

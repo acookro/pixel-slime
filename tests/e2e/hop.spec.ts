@@ -12,13 +12,16 @@ async function playGame(game: Game, w: number, mode: 'perfect' | 'early' | 'neve
   await game.startGame('hop');
   await game.page.evaluate(([mode, w, t1, t2]) => {
     const screen = document.querySelector<HTMLCanvasElement>('#screen')!;
-    // The ball's centre, found by its colour (or null)
+    // The beach ball's centre, found by its red and blue wedges (together
+    // they always span the ball, whichever way it has turned), or null
     const ball = () => {
       const d = screen.getContext('2d')!.getImageData(0, 0, 64, 64).data;
       let min = 99, max = -1;
       for (let y = 30; y < 52; y++) for (let x = 0; x < 64; x++) {
         const i = (y * 64 + x) * 4;
-        if (d[i] === 0xc4 && d[i + 1] === 0x7a && d[i + 2] === 0x6a) { min = Math.min(min, x); max = Math.max(max, x); }
+        const red = d[i] === 0xc4 && d[i + 1] === 0x7a && d[i + 2] === 0x6a;
+        const blue = d[i] === 0x6f && d[i + 1] === 0x8f && d[i + 2] === 0xb0;
+        if (red || blue) { min = Math.min(min, x); max = Math.max(max, x); }
       }
       return max < 0 ? null : (min + max) / 2;
     };
