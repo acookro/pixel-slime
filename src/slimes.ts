@@ -23,15 +23,24 @@ export interface FaceSpec {
   blink?: EyeSpec;               // closed eyes, for blinking
 }
 
+// A round bump on top of a body. x: its centre, from the body's centre, as
+// a fraction of the half-width; y: its centre's height above the ground, as
+// a fraction of the height; r: its radius, as a fraction of the half-width.
+export interface Bump { x: number; y: number; r: number }
+
 export interface Variant {
   name: string;
-  h: number;             // adult height
+  h: number;             // adult height (to the top of any bumps)
   half: number;          // adult half-width
   eyeAt: number;         // eye row, as a fraction of the body's height
   shineAt: number;       // shine row, as a fraction of the body's height
   frac: (t: number) => number;   // body width at t (0 = top, 1 = bottom)
   face: FaceSpec;        // the child's and teen's face (and the adult's, if it has no `adult`)
   adult?: FaceSpec;      // the adult's own, more expressive face
+  // Bumps on top, for each grown-up stage (the body under them is only
+  // baseH of the full height)
+  bumps?: Partial<Record<StageKey, Bump[]>>;
+  baseH?: number;
   // Extra decoration drawn behind the body
   extra?: (cx: number, top: number, lean: number, stage: StageKey) => void;
 }
@@ -41,7 +50,7 @@ const BABY_MOUTH: Record<Mood, Sprite> = { happy: ['#.#', '.#.'], sad: ['.#.', '
 // Eating mouths: wide open before a bite, a flat line when it chomps shut
 const BABY_EAT: Record<Mouth, Sprite> = { open: ['###', '###'], shut: ['###'] };
 
-export type VariantKey = 'mochi' | 'drop' | 'bun';
+export type VariantKey = 'mochi' | 'drop' | 'bun' | 'bumpy';
 export const VARIANTS: Record<VariantKey, Variant> = {
 
   // Mochi: short, wide and soft, with wide-set round eyes and a cat mouth
@@ -152,6 +161,49 @@ export const VARIANTS: Record<VariantKey, Variant> = {
       if (stage === 'child') sprite(['m.m', '.#.'], x - 1, top - 2);
       else if (stage === 'teen') sprite(['##.##', 'mm#mm', '..#..', '..#..'], x - 2, top - 4);
       else sprite(['##.##', 'mm#mm', '..#..', '##.##', 'mm#mm', '..#..', '..#..'], x - 2, top - 7);
+    }
+  },
+
+  // Bumpy: a soft, low cloud that gets bumpier as it grows (3 bumps, then
+  // 4, then 5), with small oval eyes and a wide smile
+  bumpy: {
+    name: 'Bumpy',
+    h: 22, half: 14, eyeAt: 0.52, shineAt: 0.3, baseH: 0.55,
+    // The body under the bumps: a low dome with soft, upright sides
+    frac: t => {
+      const d = ((1 - t) * 14.5 - 7) / 7.5;
+      return Math.pow(Math.max(0, 1 - d * d), 0.3);
+    },
+    bumps: {
+      child: [{ x: -0.52, y: 0.56, r: 0.38 }, { x: 0.05, y: 0.7, r: 0.4 }, { x: 0.58, y: 0.54, r: 0.33 }],
+      teen:  [{ x: -0.58, y: 0.54, r: 0.3 }, { x: -0.2, y: 0.68, r: 0.34 }, { x: 0.25, y: 0.7, r: 0.34 },
+              { x: 0.62, y: 0.54, r: 0.27 }],
+      adult: [{ x: -0.66, y: 0.52, r: 0.25 }, { x: -0.36, y: 0.65, r: 0.3 }, { x: 0.03, y: 0.74, r: 0.33 },
+              { x: 0.42, y: 0.66, r: 0.29 }, { x: 0.7, y: 0.52, r: 0.22 }]
+    },
+    face: {
+      eyes: {
+        happy:  { s: ['.##.', '#o##', '####', '.##.'], gap: 5 },
+        sad:    { s: ['.##.', '####', '#o##', '.##.'], gap: 5 },
+        sleepy: { s: ['####'], gap: 5, dy: 2 }
+      },
+      blush: { s: ['mm'], gap: 9, dy: 4 },
+      mouth: { happy: ['#...#', '.###.'], sad: ['.###.', '#...#'], sleepy: ['.#.'] },
+      eat: { open: ['#####', '##m##', '.###.'], shut: ['.###.'] },
+      mouthDy: 5
+    },
+    adult: {
+      eyes: {
+        happy:  { s: ['.##.', '#o##', '##o#', '.##.'], gap: 5 },   // two sparkles
+        sad:    { s: ['.##.', '####', '#oo#', '.##.'], gap: 5 },   // teary: shine low
+        sleepy: { s: ['####', '.##.'], gap: 5, dy: 2 }             // heavy lids
+      },
+      blink: { s: ['####'], gap: 5, dy: 2 },
+      brows: { sad: { s: ['..##', '##..'], gap: 5, dy: -3 } },
+      blush: { s: ['mm'], gap: 9, dy: 4 },
+      mouth: { happy: ['#####', '#mmm#', '.###.'], sad: ['.###.', '#...#'], sleepy: ['.#.', '#.#', '.#.'] },
+      eat: { open: ['#####', '##m##', '.###.'], shut: ['.###.'] },
+      mouthDy: 5
     }
   }
 };

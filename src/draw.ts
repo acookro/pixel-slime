@@ -95,10 +95,34 @@ export function bodyRows(frac: (t: number) => number, cx: number, half: number, 
   return rows;
 }
 
+// Round bumps on top of a body (see Bump in slimes.ts), as extra rows that
+// merge with the body's. half and h: the body's current half-width and
+// height; aspect: how squished it is (sy / sx), so the bumps squish too.
+// They lean with the body, as much as the body's rows at the same height.
+export function bumpRows(bumps: { x: number; y: number; r: number }[], cx: number, half: number, h: number,
+                         aspect: number, lean: number, bottom = GROUND): Rows {
+  const rows: Rows = [];
+  for (const b of bumps) {
+    const rx = b.r * half, ry = b.r * half * aspect;
+    const cy = bottom - b.y * h;
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+      const d = (y + 0.5 - cy) / ry;
+      if (Math.abs(d) >= 1 || y >= bottom) continue;
+      const w = rx * Math.sqrt(1 - d * d);
+      if (w < 0.3) continue;
+      const off = lean * (bottom - y - 0.5) / h;
+      rows.push([y, Math.round(cx + b.x * half + off - w), Math.round(cx + b.x * half + off + w)]);
+    }
+  }
+  return rows;
+}
+
 // Contact shadow directly under the bottom row of a shape, so it sits on
 // the ground: a darker row right under it and a fainter, wider row below.
 export function drawShadow(rows: Rows) {
-  const [, x0, x1] = rows[rows.length - 1];
+  const bottom = Math.max(...rows.map(r => r[0]));
+  const last = rows.filter(r => r[0] === bottom);
+  const x0 = Math.min(...last.map(r => r[1])), x1 = Math.max(...last.map(r => r[2]));
   ctx.fillStyle = C.dark;
   ctx.globalAlpha = 0.3;
   ctx.fillRect(x0 - 1, GROUND, x1 - x0 + 3, 1);

@@ -30,7 +30,7 @@ test('every asset looks the way it did', async ({ game, page }) => {
   });
 
   expect(sheets.map(s => s.title)).toEqual(
-    ['Baby (every kind)', 'Mochi', 'Drop', 'Bun', 'Pooping', 'Play', 'Sleep', 'Status', 'Icons', 'Colors', 'Egg', 'Food', 'Messiness (Tidy meter)']);
+    ['Baby (every kind)', 'Mochi', 'Drop', 'Bun', 'Bumpy', 'Pooping', 'Play', 'Sleep', 'Status', 'Icons', 'Colors', 'Egg', 'Food', 'Messiness (Tidy meter)']);
   for (const s of sheets) {
     const name = s.title.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-+$/, '') + '.png';
     expect.soft(Buffer.from(s.png, 'base64'), `${s.title} (${s.tiles} tiles)`).toMatchSnapshot(name);

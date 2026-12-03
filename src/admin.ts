@@ -268,7 +268,7 @@ function buildGallery() {
   // One adult in each colour
   row = addSection('Colors');
   (Object.entries(COLORS) as [ColorKey, typeof COLORS[ColorKey]][]).forEach(([ck, c], i) => {
-    const vk = variantKeys[i % 3];
+    const vk = variantKeys[i % variantKeys.length];
     addTile(row, c.name + ' ' + VARIANTS[vk].name,
       { state: { variant: vk, color: ck, stage: 'adult' }, pet: { mood: 'happy' } },
       () => drawPet('adult'));

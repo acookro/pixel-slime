@@ -5,7 +5,7 @@ import {
   CLEAN_HAPPY, type StageKey
 } from './config.ts';
 import { C, COLORS, mix } from './palette.ts';
-import { px, fillShape, shadeShape, bodyRows, drawShadow, drawFace } from './draw.ts';
+import { px, fillShape, shadeShape, bodyRows, bumpRows, drawShadow, drawFace, type Rows } from './draw.ts';
 import { state, session, save, say, stageInfo, currentMood, applyElapsedTime } from './state.ts';
 import { shapeOf, type Mood, type Mouth, type Variant } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
@@ -402,6 +402,14 @@ export const LOOK: Record<StageKey, {
   adult: { shine: 3, curl: 3, rise: 0.45, glint: 'right', shade: 2, dither: true,  sideShade: true,  shadeMix: 0.4 }
 };
 
+// One span per row: the leftmost one (for shapes with bumps, which can have
+// several spans in a row)
+function leftEdges(rows: Rows): Rows {
+  const out = new Map<number, [number, number, number]>();
+  for (const r of rows) if (!out.has(r[0]) || r[1] < out.get(r[0])![1]) out.set(r[0], r);
+  return [...out.values()].sort((a, b) => a[0] - b[0]);
+}
+
 export function drawPet(stageKey: StageKey) {
   const v = shapeOf(state.variant, stageKey);
   const col = COLORS[state.color];
@@ -411,7 +419,14 @@ export function drawPet(stageKey: StageKey) {
   const h = Math.max(3, Math.round(v.h * scale * pet.sy));
   const bottom = GROUND - Math.round(pet.y);
   const top = bottom - h;
-  const rows = bodyRows(v.frac, cx, half, h, pet.lean, bottom);
+  // The body, and any bumps on top (the base body is then shorter, and leans
+  // less, so it lines up with the bumps)
+  const baseH = Math.max(3, Math.round(h * (v.baseH ?? 1)));
+  const base = bodyRows(v.frac, cx, half, baseH, pet.lean * baseH / h, bottom);
+  const bumps = v.bumps?.[stageKey];
+  const rows = bumps
+    ? [...base, ...bumpRows(bumps, cx, half, h, pet.sy / pet.sx, pet.lean, bottom)].sort((a, b) => a[0] - b[0])
+    : base;
 
   drawShadow(rows);
 
@@ -421,15 +436,17 @@ export function drawPet(stageKey: StageKey) {
   // Shading along the bottom (and up the lower right side), for volume
   const look = LOOK[stageKey];
   shadeShape(rows, mix(col.body, col.shade, look.shadeMix), look.shade,
-             look.sideShade ? rows[Math.round(rows.length * 0.45)][0] : null, look.dither);
+             look.sideShade ? base[Math.round(base.length * 0.45)][0] : null, look.dither);
 
   // Shine: a short streak just inside the upper-left edge that follows the
   // curve of the body and curls along the top, plus (on an adult) a glint
-  const i = Math.min(rows.length - 2, Math.round(rows.length * v.shineAt * look.rise));
-  for (let k = 0; k < look.shine && rows[i + k]; k++) px(rows[i + k][1] + 2, rows[i + k][0], C.egg);
-  for (let k = 1; k <= look.curl; k++) px(rows[i][1] + 2 + k, rows[i][0], C.egg);
-  if (look.glint === 'right') px(rows[i][1] + 4 + look.curl, rows[i][0], C.egg);
-  const g = rows[i + look.shine + 1];
+  // (worked out on the base body: a bumpy one's left edge is still its own)
+  const shineRows = bumps ? leftEdges(rows) : base;
+  const i = Math.min(shineRows.length - 2, Math.round(shineRows.length * v.shineAt * look.rise));
+  for (let k = 0; k < look.shine && shineRows[i + k]; k++) px(shineRows[i + k][1] + 2, shineRows[i + k][0], C.egg);
+  for (let k = 1; k <= look.curl; k++) px(shineRows[i][1] + 2 + k, shineRows[i][0], C.egg);
+  if (look.glint === 'right') px(shineRows[i][1] + 4 + look.curl, shineRows[i][0], C.egg);
+  const g = shineRows[i + look.shine + 1];
   if (look.glint === 'below' && g) px(g[1] + 2, g[0], C.egg);
 
   // Face: placed relative to this body's height and lean, so it always fits

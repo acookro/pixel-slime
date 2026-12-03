@@ -1,6 +1,6 @@
 # Pixel Slime
 
-A small virtual-pet game in the spirit of the classic handhelds: an egg hatches into one of three slimes that the player feeds, plays with, puts to sleep and cleans up after. It's a portfolio project, so code quality, clear commits and a good README matter as much as features.
+A small virtual-pet game in the spirit of the classic handhelds: an egg hatches into one of four slimes that the player feeds, plays with, puts to sleep and cleans up after. It's a portfolio project, so code quality, clear commits and a good README matter as much as features.
 
 ## Stack
 
@@ -45,7 +45,7 @@ src/
 - 64×64 pixel grid, scaled up with `image-rendering: pixelated`. One canvas pixel = one art pixel.
 - Everything is drawn in code. No image files.
 - Sprites are string arrays: `#` outline (#0f380f), `o` shine (#e6efc4), `m` the slime's shade color, `.` transparent. Other letters come from a palette passed to `sprite()`.
-- Bodies are built row by row from a width function `frac(t)` (t = 0 at the top, 1 at the bottom), filled with a 1px dark outline.
+- Bodies are built row by row from a width function `frac(t)` (t = 0 at the top, 1 at the bottom), filled with a 1px dark outline. A body can also have round bumps on top (`bumps` per stage, with `baseH` for the body under them); they merge with the body's outline, squish and lean with it.
 - Faces are placed relative to the body's current height and lean (`eyeAt` and gaps from the center), so they always fit, even mid-squish. A face can set its own `eyeAt` (e.g. so a small face's mouth clears the bottom outline). Bodies have odd widths and are centered on `cx`.
 - Muted, slightly dusty retro-handheld palette. New colors must fit it.
 - Everything touches the ground: a contact shadow sits directly under the bottom row (no gap).
@@ -62,7 +62,7 @@ src/
 ## Game design (current)
 
 - **Egg:** tap 5 times to hatch. The variant and color are chosen when the egg is made but stay a surprise until it hatches: the egg's three spots are random, different colors. Cracks grow with each tap: an irregular seam spreads out from the middle of the lower egg, a second crack climbs from it to the top, and a few lighter hairlines branch off. On hatching the top breaks along those cracks into two pieces that fly off to either side, leaving a short jagged bottom shell the baby peeks out of (eyes just over the rim). Then it hops out to the right, and the bottom shell stays where it was (drawn behind the slime) until Clean sweeps it away. It counts as mess.
-- **Slimes:** every baby is the same small round blob (`BABY` in `slimes.ts`, with one simple face), called just "Slime", so its kind is a surprise. The kind (chosen when the egg is made) shows when it becomes a child ("It's a Drop!"): Mochi (short and wide, cat mouth), Drop (teardrop), Bun (round, with a sprout that grows with it: two tiny leaves on a child, a pair on a stem on a teen, then two pairs; ^ ^ happy eyes). Each kind has two faces: a child face (also used, slightly wider set, by the teen) and a more expressive adult face (`adult` in `slimes.ts`): a second sparkle in its eyes and a bigger smile when happy (Mochi's is its cat mouth, opened up), worried eyebrows and teary eyes when sad, heavy half-closed lids when sleepy, and it blinks every few seconds. Asleep, adults close their eyes fully.
+- **Slimes:** every baby is the same small round blob (`BABY` in `slimes.ts`, with one simple face), called just "Slime", so its kind is a surprise. The kind (chosen when the egg is made) shows when it becomes a child ("It's a Drop!"): Mochi (short and wide, cat mouth), Drop (teardrop), Bun (round, with a sprout that grows with it: two tiny leaves on a child, a pair on a stem on a teen, then two pairs; ^ ^ happy eyes), Bumpy (a soft, low cloud that gets bumpier as it grows: 3 round bumps, then 4, then 5; small round eyes and a wide smile). Each kind has two faces: a child face (also used, slightly wider set, by the teen) and a more expressive adult face (`adult` in `slimes.ts`): a second sparkle in its eyes and a bigger smile when happy (Mochi's is its cat mouth, opened up), worried eyebrows and teary eyes when sad, heavy half-closed lids when sleepy, and it blinks every few seconds. Asleep, adults close their eyes fully.
 - **Colors:** moss, mint, lime, teal, sage, plum, rose, lilac.
 - **Life stages:** baby (0.5 scale) until 60 min old, child (0.8) until 12 h, teen (0.9) until 36 h, then adult. Growing up flickers between the old and new sizes (from baby to child, between the blob and its real shape) with a soft flash and a few sparkles, then the new size lands with a brighter flash, a ring of sparkles, two hearts and a happy hop (if it is free). Getting younger (admin tools only) just switches.
 - **Stats** (0–100, higher is better): hunger, happy, energy. They decay per minute at rates that depend on the life stage (hunger / happy / energy): baby 3.0 / 1.5 / 1.6, child 2.0 / 1.2 / 1.1, teen 1.75 / 1.1 / 0.95, adult 1.5 / 1.0 / 0.8. Time away is split at birthdays, so each stage's share uses its own rates. The pet hatches hungry (hunger 20).
@@ -82,7 +82,7 @@ src/
 
 ## Developer tools (keep these working)
 
-- URL options: `?reset`, `?variant=mochi|drop|bun`, `?color=<name>`, `?speed=60` (time multiplier).
+- URL options: `?reset`, `?variant=mochi|drop|bun|bumpy`, `?color=<name>`, `?speed=60` (time multiplier).
 - Menu → Admin → "Show admin controls" toggle (hides the meters and admin panel to show the player's view).
 - Admin panel: stat sliders, Poop now, Spoil food, and age tools: an age readout, Baby / Child / Teen / Adult (jump to that stage; only its age changes, not its stats) and "Grow up in 5 s" (to watch growing up happen the normal way).
 - Menu → Admin → View all assets: a gallery that draws every asset with the real drawing code.

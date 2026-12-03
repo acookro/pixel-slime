@@ -36,7 +36,7 @@ test.describe('admin age tools', () => {
     expect(s.stage).toBe('child');
     expect(await game.text('mood')).toBe("It's a Bun!");
     expect(await game.text('info')).toBe('Plum Bun · Child');
-    expect(await game.text('admin-age')).toBe('Age: 1 h · adult at 1 d');
+    expect(await game.text('admin-age')).toBe('Age: 1 h · teen at 12 h');
     expect([s.hunger, s.happy, s.energy].map(Math.round)).toEqual([70, 70, 70]);
 
     await page.click('[data-age="adult"]');
