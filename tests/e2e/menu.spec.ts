@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.ts';
+import { test, expect, columnsOf } from './fixtures.ts';
 
 test('"Show admin controls" hides the admin panel, and is remembered', async ({ game, page }) => {
   await game.hatch();
@@ -87,4 +87,17 @@ test('Reset game asks first, then starts over with an egg', async ({ game, page 
   await game.frames(5);
   expect((await game.save()).phase).toBe('egg');
   expect(await game.text('mood')).toBe('Tap the egg to hatch it');
+});
+
+test('admin: walk it to either edge, and it stays there a while', async ({ game }) => {
+  await game.hatch('bun', 'plum', 'adult');
+  const body = async () => columnsOf(await game.pixels(), '#a58fb0', 40, 51);
+  await game.press('admin-right');
+  await game.frames(250);
+  expect(Math.max(...await body())).toBeGreaterThanOrEqual(56);
+  await game.frames(600);                     // ~10 s later, still there
+  expect(Math.max(...await body())).toBeGreaterThanOrEqual(56);
+  await game.press('admin-left');
+  await game.frames(400);
+  expect(Math.min(...await body())).toBeLessThanOrEqual(7);
 });

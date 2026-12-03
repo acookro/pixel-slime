@@ -149,6 +149,16 @@ function planPoop(v: Variant, scale: number) {
 // How close to the walls it wanders
 const wanderMargin = (v: Variant, scale: number) => Math.round(v.half * scale * 1.25) + 3;
 
+// Admin: walk over to the left (-1) or right (1) edge and stay there a while
+// (as close as it would ever wander). Does nothing while it's busy.
+export const EDGE_STAY_MS = 20000;
+export function walkToEdge(side: -1 | 1, time = performance.now()) {
+  if (pet.action || pet.sleeping) return;
+  const margin = wanderMargin(shapeOf(state.variant, state.stage), stageInfo(state.stage).scale);
+  pet.targetX = side < 0 ? margin : GRID - margin;
+  pet.nextMoveAt = time + EDGE_STAY_MS;
+}
+
 
 // ---- Running actions ---------------------------------------------------------
 // Runs the current action. Returns true if the action set the body's shape

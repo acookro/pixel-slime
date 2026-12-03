@@ -8,7 +8,7 @@ import { VARIANTS, shapeOf, type VariantKey } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey, FLAVOURS, foodPal, drawFood, type Flavour } from './food.ts';
 import { freeSpot, drawMesses, drawShells } from './mess.ts';
 import { getSick, SKULL, sickFx } from './sick.ts';
-import { pet, drawPet, SQUAT, poopDistance, type Pet } from './pet.ts';
+import { pet, drawPet, SQUAT, poopDistance, type Pet, walkToEdge } from './pet.ts';
 import { drawEgg, drawHatching } from './egg.ts';
 import { HEART, HEART_PAL, SPARKLE, Z } from './particles.ts';
 import { SLEEP_SHAPE, drawDim } from './sleep.ts';
@@ -77,6 +77,9 @@ function initPanel() {
     save();
     renderUI();
   };
+  // Walk it to the left or right edge (and keep it there for a while)
+  $('admin-left').onclick = () => walkToEdge(-1);
+  $('admin-right').onclick = () => walkToEdge(1);
   // Sickness: make it sick now (as if from mess), or cure it
   $('admin-sick').onclick = () => {
     if (state.phase !== 'pet') return;
