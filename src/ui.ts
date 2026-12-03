@@ -1,4 +1,4 @@
-// DOM: info and mood text, action buttons, meters, and the menu.
+// DOM: info and mood text, action buttons, and the menu.
 import { TAPS_TO_HATCH } from './config.ts';
 import { COLORS, BACKGROUNDS, mix } from './palette.ts';
 import { state, setState, session, newState, save, stageInfo, minutesSince, applyElapsedTime } from './state.ts';
@@ -41,7 +41,7 @@ export function applyBackground() {
 }
 
 // ---- Game loop helpers -------------------------------------------------------
-// Catch up on time passing, save, and refresh the text and meters
+// Catch up on time passing, save, and refresh the text and buttons
 export function tick() {
   applyElapsedTime();
   save();
@@ -51,7 +51,6 @@ export function tick() {
 export function renderUI() {
   const isPet = state.phase === 'pet';
   $('game-ui').classList.toggle('hidden', !isPet || session.hatchStart !== null);
-  $('stats').classList.toggle('hidden', !isPet || session.hatchStart !== null);
   $('screen').classList.toggle('tappable', !isPet || isGame(pet.action));
 
   if (!isPet) {
@@ -67,10 +66,6 @@ export function renderUI() {
     ' · ' + stageInfo(state.stage).name +
     (session.status ? ' · ' + formatAge(minutesSince(state.bornAt!)) : state.asleep ? ' · Asleep' : '');
 
-  $('hunger').style.width = state.hunger + '%';
-  $('happy').style.width = state.happy + '%';
-  $('energy').style.width = state.energy + '%';
-  $('tidy').style.width = tidiness() + '%';
   syncAdminPanel();
   if (state.asleep) showMenu(null);   // passed out with the Feed or Play menu open
   updateButtons();
@@ -155,7 +150,8 @@ export function initUI() {
   $('feed').onclick = () => showMenu('food-menu');
   $('food-back').onclick = () => showMenu(null);
   document.querySelectorAll<HTMLButtonElement>('[data-food]').forEach(b => {
-    b.onclick = () => { showMenu(null); startFeed(b.dataset.food as FoodKey); };
+    // The Feed menu stays open, to feed again (Back goes back)
+    b.onclick = () => startFeed(b.dataset.food as FoodKey);
   });
   $('play').onclick = () => showMenu('play-menu');
   $('play-back').onclick = () => showMenu(null);
@@ -183,7 +179,7 @@ export function initUI() {
   // Menu
   $('menu-btn').onclick = () => openMenu($('menu').classList.contains('hidden'));
   $('menu-close').onclick = () => openMenu(false);
-  $('new-egg').onclick = () => showConfirm(true);
+  $('reset-game').onclick = () => showConfirm(true);
   $('confirm-no').onclick = () => showConfirm(false);
   $('confirm-yes').onclick = startOver;
 }

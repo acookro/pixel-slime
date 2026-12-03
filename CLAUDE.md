@@ -35,7 +35,7 @@ src/
   grow.ts        growing up: the size flicker and the celebration
   status.ts      the Status page (hearts per need, on the screen)
   font.ts        a tiny pixel font for words on the screen
-  ui.ts          DOM: info/mood text, buttons, meters, menu, theme colours
+  ui.ts          DOM: info/mood text, buttons, menu, theme colours
   icons.ts       pixel icons for the buttons (drawn in code)
   admin.ts       admin panel, sliders, asset gallery
 ```
@@ -54,7 +54,7 @@ src/
 
 ## UI
 
-- The page is a handheld toy: a rounded shell (a light tint of the chosen screen colour) around a dark bezel with the screen, a "PIXEL SLIME" label and a menu icon button, a speech bubble pointing up at the screen (name · stage and the mood / message line), and chunky pixel buttons with icons below it. The meters and admin panel are plain, outside the shell.
+- The page is a handheld toy: a rounded shell (a light tint of the chosen screen colour) around a dark bezel with the screen, a "PIXEL SLIME" label and a menu icon button, a speech bubble pointing up at the screen (name · stage and the mood / message line), and chunky pixel buttons with icons below it. The admin panel is plain, outside the shell. Menu → Reset game (with a confirmation) erases the slime and starts over from an egg.
 - The screen colour sets the theme through CSS variables (`--page`, `--screen`, `--shell`, `--ink` in `style.css`, set in `applyBackground` in `ui.ts`).
 - The screen stays a whole multiple of the 64-pixel art: 320 px (5x), or 256 px (4x) on phones narrower than 380 px.
 - Button icons are 9 x 9 pixel sprites in `icons.ts` (reusing game art where it fits), shown at 4x; they are in the asset gallery's Icons section.
@@ -68,7 +68,7 @@ src/
 - **Stats** (0–100, higher is better): hunger, happy, energy. They decay per minute at rates that depend on the life stage (hunger / happy / energy): baby 3.0 / 1.5 / 1.6, child 2.0 / 1.2 / 1.1, teen 1.75 / 1.1 / 0.95, adult 1.5 / 1.0 / 0.8. Time away is split at birthdays, so each stage's share uses its own rates. The pet hatches hungry (hunger 20).
 - **Tidy** isn't stored. It's worked out from what's on screen: 100 − 25 per spoiled food − a cost per poop by its size (baby 20, child 28, teen 32, adult 35) − 15 per egg shell.
 - **Mood:** sleepy if energy < 30, sad if tidy < 50, happy if happy ≥ 50 and hunger ≥ 30, otherwise sad.
-- **Feed:** Berry (+30 hunger, +5 happy) or Cookie (+12 / +12). Food fills hunger more for younger slimes: ×1.5 for a baby, ×1.2 for a child, ×1.1 for a teen. The food drops, the slime walks over and takes three chomps (mouth open, shut, chew), then hops and hearts float up. Play is the bigger happiness source (up to +20).
+- **Feed:** opens a food menu that stays open (to feed several times) until Back. Berry (+30 hunger, +5 happy) or Cookie (+12 / +12). Food fills hunger more for younger slimes: ×1.5 for a baby, ×1.2 for a child, ×1.1 for a teen. The food drops, the slime walks over and takes three chomps (mouth open, shut, chew), then hops and hearts float up. Play is the bigger happiness source (up to +20).
 - **Play:** opens a menu of mini-games (Hop over, Catch, Back). Both games are worked out so every slime at every age can get a perfect score, and both give up to +20 happy for −10 energy.
   - **Hop over:** the slime moves to the left side, 5 beach balls roll in from the right one at a time (their wedges turn as they roll), and the player taps the screen (or presses Space / Up) to hop over each. A ball that hits it on the ground bonks it (squish, sad face) and bounces off. Markers along the top show cleared / missed balls. Each ball comes faster; ball speed is worked out from the slime's width so every slime is equally hard, and babies get extra leeway. Reward: +5 happy for playing plus +3 per clear (5/5 = +20), −10 energy. 3 or more clears end with a happy hop and hearts.
   - **Catch:** the slime moves to the middle, and 10 items fall one at a time: 7 stars and 3 pebbles, shuffled. Holding the left or right half of the screen (or Left / Right, A / D) slides it that way. It opens its mouth as a star nears and chews when it catches one; a pebble that lands on it bonks it and is knocked away. Stars can fall anywhere they can be caught; pebbles only where they can be dodged (a wide slime can't get out from under the middle). Each item falls faster, with fall speed worked out from the slime's sliding range, and babies get extra leeway. Markers show caught stars / dodged pebbles. Reward: +6 happy plus +2 per star (7/7 = +20), −3 per pebble hit, −10 energy. Catching 5 or more stars ends with a happy hop and hearts.
@@ -78,12 +78,12 @@ src/
 - **Poop:** due 20–40 min after each meal (at most 6 messes on screen). When one is due and the slime is free, it walks to a spot with room if needed, squats and strains (sleepy face), the poop plops out right beside it, and it scoots away. Poop comes in four sizes, matching the life stage when it was made (a baby's poop stays small after it grows). Poops that came due while the page was closed appear at random spots on load. Each mess item makes happiness drop faster: +0.4 per minute per spoiled food, per poop by its size (baby 0.35, child 0.5, teen 0.55, adult 0.6), and 0.2 per egg shell.
 - **Clean:** a wave sweeps right to left and removes everything it passes.
 - Time keeps passing while the page is closed (stats, growing, spoiling, digestion).
-- **Status:** like the handheld originals, the needs aren't on screen all the time. The Status button (a heart) shows them on the device's screen in place of the scene: one row per need, its name in a tiny pixel font (HUNGER, HAPPY, ENERGY, TIDY; `font.ts`) and 5 small hearts, filled in halves (each half is 10). The bubble adds its age. Back, tapping the screen, or any other action closes it; it works even while the pet is busy. The plain meters under the shell are for development only (hidden with the admin controls).
+- **Status:** like the handheld originals, the needs aren't on screen all the time. The Status button (a heart) shows them on the device's screen in place of the scene: one row per need, its name in a tiny pixel font (HUNGER, HAPPY, ENERGY, TIDY; `font.ts`) and 5 small hearts, filled in halves (each half is 10). The bubble adds its age. Back, tapping the screen, or any other action closes it; it works even while the pet is busy. There are no meters outside the device.
 
 ## Developer tools (keep these working)
 
 - URL options: `?reset`, `?variant=mochi|drop|bun|bumpy|humps`, `?color=<name>`, `?speed=60` (time multiplier).
-- Menu → Admin → "Show admin controls" toggle (hides the meters and admin panel to show the player's view).
+- Menu → Admin → "Show admin controls" toggle (hides the admin panel to show the player's view).
 - Admin panel: stat sliders, Poop now, Spoil food, and age tools: an age readout, Baby / Child / Teen / Adult (jump to that stage; only its age changes, not its stats) and "Grow up in 5 s" (to watch growing up happen the normal way).
 - Menu → Admin → View all assets: a gallery that draws every asset with the real drawing code.
 

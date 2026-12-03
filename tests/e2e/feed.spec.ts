@@ -5,6 +5,20 @@ const feed = async (game: Game, food: 'berry' | 'cookie') => {
   await game.page.click(`[data-food="${food}"]`);
 };
 
+test('the Feed menu stays open to feed again, until Back', async ({ game, page }) => {
+  await game.hatch();
+  await game.setStats({ hunger: 0, happy: 50, energy: 100 });
+  await feed(game, 'berry');
+  await game.until(s => s.hunger > 5, 'it eats the first berry');
+  await game.frames(200);                     // the happy hop, then buttons back
+  await expect(page.locator('#food-menu')).toBeVisible();
+  await page.click('[data-food="berry"]');
+  await game.until(s => s.hunger > 50, 'it eats the second berry');
+  await game.frames(200);                     // done eating (the buttons are off meanwhile)
+  await game.press('food-back');
+  await expect(page.locator('#actions')).toBeVisible();
+});
+
 test.describe('food fills more for younger slimes', () => {
   // Berry: +30 hunger x1.5 / x1.2 / x1, and +5 happy
   const BERRY = { baby: 45, child: 36, teen: 33, adult: 30 };
