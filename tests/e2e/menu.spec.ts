@@ -101,3 +101,27 @@ test('admin: walk it to either edge, and it stays there a while', async ({ game 
   await game.frames(400);
   expect(Math.min(...await body())).toBeLessThanOrEqual(7);
 });
+
+test('the admin tools are hidden from players until the logo is tapped 5 times', async ({ game, page }) => {
+  await game.open('?variant=bun&color=plum&reset');
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('pixel-slime-settings')!);
+    localStorage.setItem('pixel-slime-settings', JSON.stringify({ ...s, unlocked: false }));
+  });
+  await game.open('?variant=bun&color=plum');
+  await expect(page.locator('#admin')).toBeHidden();
+  await game.press('menu-btn');
+  await expect(page.locator('#open-gallery')).toBeHidden();
+  await game.press('menu-close');
+
+  for (let i = 0; i < 4; i++) await game.press('logo');
+  await expect(page.locator('#admin')).toBeHidden();          // 4 isn't enough
+  await game.press('logo');
+  await expect(page.locator('#admin')).toBeVisible();
+  expect(await game.text('mood')).toBe('Admin tools unlocked.');
+
+  await game.open('?variant=bun&color=plum');                 // remembered
+  await expect(page.locator('#admin')).toBeVisible();
+  for (let i = 0; i < 5; i++) await game.press('logo');       // and locked again
+  await expect(page.locator('#admin')).toBeHidden();
+});

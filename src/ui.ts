@@ -16,14 +16,17 @@ import { $, formatAge } from './util.ts';
 
 // ---- Settings (kept separate from the pet, so a new egg keeps them) --------
 const SETTINGS_KEY = 'pixel-slime-settings';
-export interface Settings { bg: string; admin: boolean }
+// admin: show the admin controls (or the player's view). unlocked: the
+// admin tools are available at all (always, in development).
+export interface Settings { bg: string; admin: boolean; unlocked: boolean }
 export let settings: Settings;
 
 export function loadSettings() {
   let loaded: Settings | null = null;
   try { loaded = JSON.parse(localStorage.getItem(SETTINGS_KEY)!); } catch {}
-  settings = loaded || { bg: 'classic', admin: true };
+  settings = loaded || { bg: 'classic', admin: true, unlocked: false };
   if (settings.admin === undefined) settings.admin = true;
+  if (settings.unlocked === undefined) settings.unlocked = false;
 }
 export const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 
@@ -56,7 +59,8 @@ export function renderUI() {
   if (!isPet) {
     $('info').textContent = 'An egg';
     const left = TAPS_TO_HATCH - state.taps;
-    $('mood').textContent = state.taps === 0 ? 'Tap the egg to hatch it' : 'Something is moving... (' + left + ')';
+    $('mood').textContent = Date.now() < session.announce.until ? session.announce.text
+                         : state.taps === 0 ? 'Tap the egg to hatch it' : 'Something is moving... (' + left + ')';
     showNameForm(false);
     syncAdminPanel();
     return;

@@ -137,6 +137,12 @@ export const test = base.extend<{ game: Game }>({
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(installTestClock);
+    // The tests use the admin tools, which players have to unlock
+    await page.addInitScript(() => {
+      const key = 'pixel-slime-settings';
+      const s = JSON.parse(localStorage.getItem(key) || 'null') || { bg: 'classic', admin: true };
+      if (s.unlocked === undefined) { s.unlocked = true; localStorage.setItem(key, JSON.stringify(s)); }
+    });
     await use(new Game(page));
     expect(errors, 'errors in the page').toEqual([]);
   }

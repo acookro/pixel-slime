@@ -3,7 +3,7 @@
 import { GRID, GROUND, HOP, SPEED, SPOIL_MIN, STAGES, TAPS_TO_HATCH, TIDY_PER_POOP, TIDY_PER_SPOILED, type StageKey } from './config.ts';
 import { C, COLORS, type ColorKey } from './palette.ts';
 import { ctx, setCtx, sprite } from './draw.ts';
-import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTime, type State, type StatKey } from './state.ts';
+import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTime, type State, type StatKey, say } from './state.ts';
 import { VARIANTS, shapeOf, type VariantKey } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey, FLAVOURS, foodPal, drawFood, type Flavour } from './food.ts';
 import { freeSpot, drawMesses, drawShells } from './mess.ts';
@@ -22,7 +22,28 @@ import { settings, saveSettings, renderUI, openMenu } from './ui.ts';
 import { $, clamp, formatAge } from './util.ts';
 
 // ---- Admin toggle ------------------------------------------------------------
+// The admin tools (the menu's Admin section and the admin panel) are hidden
+// from players. In development (npm run dev) they're always there; on the
+// real site, tapping the PIXEL SLIME logo 5 times quickly unlocks them
+// (and 5 more taps lock them again).
+export const adminAvailable = () => import.meta.env.DEV || settings.unlocked;
+const UNLOCK_TAPS = 5, UNLOCK_WITHIN_MS = 2000;
+let taps: number[] = [];
+function tapLogo() {
+  const now = performance.now();
+  taps = [...taps.filter(t => now - t < UNLOCK_WITHIN_MS), now];
+  if (taps.length < UNLOCK_TAPS) return;
+  taps = [];
+  if (import.meta.env.DEV) return;
+  settings.unlocked = !settings.unlocked;
+  saveSettings();
+  applyAdmin();
+  say(settings.unlocked ? 'Admin tools unlocked.' : 'Admin tools locked.', 2500);
+  renderUI();
+}
+
 export function applyAdmin() {
+  document.body.classList.toggle('no-admin', !adminAvailable());
   document.body.classList.toggle('hide-admin', !settings.admin);
   $<HTMLInputElement>('admin-toggle').checked = settings.admin;
 }
@@ -104,6 +125,7 @@ function initPanel() {
     const until = STAGES.find(s => age < s.until)!.until;
     if (until !== Infinity) setAge(until - 5 * SPEED / 60);
   };
+  $('logo').onclick = tapLogo;
   $<HTMLInputElement>('admin-toggle').onchange = e => {
     settings.admin = (e.target as HTMLInputElement).checked;
     saveSettings();

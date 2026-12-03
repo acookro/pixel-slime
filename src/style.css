@@ -153,6 +153,9 @@ button { font-family: inherit; margin: 8px 4px 0; padding: 6px 10px; cursor: poi
 #admin .row button { margin: 4px 6px 0 0; }
 #admin .admin-age { margin: 10px 0 0; }
 body.hide-admin .admin-only { display: none !important; }
+/* The admin tools, until they're unlocked (tap the logo 5 times) */
+body.no-admin .dev-only { display: none !important; }
+.logo { user-select: none; -webkit-tap-highlight-color: transparent; }
 
 /* Asset gallery */
 #gallery {

@@ -85,6 +85,7 @@ src/
 
 ## Developer tools (keep these working)
 
+- The admin tools (the menu's Admin section and the admin panel) are hidden from players. With `npm run dev` they're always there; on the real site, tapping the PIXEL SLIME logo 5 times within 2 s unlocks them (remembered in the browser), and 5 more taps lock them again. The e2e tests unlock them in `fixtures.ts`.
 - URL options: `?reset`, `?variant=mochi|drop|bun|bumpy|humps`, `?color=<name>`, `?speed=60` (time multiplier).
 - Menu → Admin → "Show admin controls" toggle (hides the admin panel to show the player's view).
 - Admin panel: stat sliders, Poop now, Spoil food, Make sick, Cure, ◀ Edge / Edge ▶ (walks it to that edge and keeps it there for 20 s, to check things near the edge), and age tools: an age readout, Baby / Child / Teen / Adult (jump to that stage; only its age changes, not its stats) and "Grow up in 5 s" (to watch growing up happen the normal way).

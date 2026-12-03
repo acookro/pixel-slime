@@ -12,7 +12,7 @@
      action buttons. Button icons are drawn in code (icons.ts). -->
 <div class="device">
 <div class="device-top">
-  <span class="logo">PIXEL SLIME</span>
+  <span class="logo" id="logo">PIXEL SLIME</span>
   <button id="menu-btn" class="icon-btn" data-icon="menu" aria-label="Menu" title="Menu">Menu</button>
 </div>
 
@@ -40,7 +40,7 @@
         <button id="confirm-no">Cancel</button>
       </div>
     </div>
-    <div>
+    <div class="dev-only">
       <h3>Admin</h3>
       <label class="slider"><input type="checkbox" id="admin-toggle" style="flex:none"> Show admin controls</label>
       <div class="row"><button id="open-gallery">View all assets</button></div>
@@ -83,7 +83,7 @@
 </div>
 </div>
 
-<div id="admin" class="admin-only">
+<div id="admin" class="admin-only dev-only">
   <h3>Admin</h3>
   <label class="slider"><span>Hunger</span><input type="range" min="0" max="100" data-stat="hunger"></label>
   <label class="slider"><span>Happy</span><input type="range" min="0" max="100" data-stat="happy"></label>
