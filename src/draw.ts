@@ -117,6 +117,31 @@ export function bumpRows(bumps: { x: number; y: number; r: number }[], cx: numbe
   return rows;
 }
 
+// Two equal lobes rising from the top of a body, side by side (see Lobes in
+// slimes.ts). Each lobe is w pixels wide from the centre line out, with a
+// rounded cap `cap` rows tall worked out around its own middle, so both
+// curves match. They run from `top` down to `until` (inside the head).
+// Returns the rows, and the row where the lobes first meet in the middle
+// (where the dividing line starts).
+export function lobeRows(w: number, cap: number, cx: number, top: number, until: number,
+                         offset: (y: number) => number) {
+  const rows: Rows = [];
+  let lineTop: number | null = null;
+  for (let y = top; y <= until; y++) {
+    const fromTop = y - top + 0.5;
+    const k = fromTop < cap ? Math.sqrt(1 - ((cap - fromTop) / cap) ** 2) : 1;
+    const hw = (w / 2 + 0.5) * k;
+    for (const side of [-1, 1]) {
+      const mid = cx + side * w / 2;
+      const x0 = Math.ceil(mid - hw - 1e-9), x1 = Math.floor(mid + hw + 1e-9);
+      if (x1 < x0) continue;
+      rows.push([y, x0 + offset(y), x1 + offset(y)]);
+      if (lineTop === null && (side < 0 ? x1 >= cx : x0 <= cx)) lineTop = y;
+    }
+  }
+  return { rows, lineTop: lineTop ?? top };
+}
+
 // Contact shadow directly under the bottom row of a shape, so it sits on
 // the ground: a darker row right under it and a fainter, wider row below.
 export function drawShadow(rows: Rows) {

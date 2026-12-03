@@ -42,7 +42,7 @@ test.describe('admin age tools', () => {
     await page.click('[data-age="adult"]');
     expect((await game.save()).stage).toBe('adult');
     expect(await game.text('mood')).toBe('Your Bun is all grown up!');
-    expect(await game.text('admin-age')).toBe('Age: 1 d · fully grown');
+    expect(await game.text('admin-age')).toBe('Age: 1 d 12 h · fully grown');
     await expect(page.locator('#admin-grow')).toBeDisabled();
 
     // Back to a baby: no "grew bigger" message

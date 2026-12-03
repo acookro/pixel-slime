@@ -31,13 +31,13 @@ function installTestClock() {
   window.__jump = ms => { now += ms; };
 }
 
-export type Variant = 'mochi' | 'drop' | 'bun' | 'bumpy';
+export type Variant = 'mochi' | 'drop' | 'bun' | 'bumpy' | 'humps';
 export type Stage = 'baby' | 'child' | 'teen' | 'adult';
-export const VARIANTS: Variant[] = ['mochi', 'drop', 'bun', 'bumpy'];
+export const VARIANTS: Variant[] = ['mochi', 'drop', 'bun', 'bumpy', 'humps'];
 export const STAGES: Stage[] = ['baby', 'child', 'teen', 'adult'];
 // Copied from the game's tuning, for working out where things should be.
 // Every baby is the same blob; each kind's own shape shows from child on.
-const HALF: Record<Variant, number> = { mochi: 15, drop: 11, bun: 12, bumpy: 14 };
+const HALF: Record<Variant, number> = { mochi: 15, drop: 11, bun: 12, bumpy: 14, humps: 12.5 };
 const BABY_HALF = 11.5;
 export const SCALE: Record<Stage, number> = { baby: 0.5, child: 0.8, teen: 0.9, adult: 1 };
 const AGE: Record<Stage, number> = { baby: 0, child: 120, teen: 1000, adult: 3000 };

@@ -28,9 +28,15 @@ export interface FaceSpec {
 // a fraction of the height; r: its radius, as a fraction of the half-width.
 export interface Bump { x: number; y: number; r: number }
 
+// Two lobes on top, side by side, split by a dark line down to the head.
+// w: each lobe's width in pixels; cap: how tall its rounded top is;
+// baseH: the body under them, as a fraction of the full height.
+export interface Lobes { w: number; cap: number; baseH: number }
+
 export interface Variant {
   name: string;
   h: number;             // adult height (to the top of any bumps)
+  hAt?: Partial<Record<StageKey, number>>;   // a different height at some stages (scaled like h)
   half: number;          // adult half-width
   eyeAt: number;         // eye row, as a fraction of the body's height
   shineAt: number;       // shine row, as a fraction of the body's height
@@ -41,12 +47,13 @@ export interface Variant {
   // baseH of the full height)
   bumps?: Partial<Record<StageKey, Bump[]>>;
   baseH?: number;
+  lobes?: Partial<Record<StageKey, Lobes>>;
   // Extra decoration drawn behind the body
   extra?: (cx: number, top: number, lean: number, stage: StageKey) => void;
 }
 
 
-export type VariantKey = 'mochi' | 'drop' | 'bun' | 'bumpy';
+export type VariantKey = 'mochi' | 'drop' | 'bun' | 'bumpy' | 'humps';
 export const VARIANTS: Record<VariantKey, Variant> = {
 
   // Mochi: short, wide and soft, with wide-set round eyes and a cat mouth
@@ -201,6 +208,49 @@ export const VARIANTS: Record<VariantKey, Variant> = {
       eat: { open: ['#####', '##m##', '.###.'], shut: ['.###.'] },
       mouthDy: 5
     }
+  },
+
+  // Humps: a round body whose top rises into two equal, rounded lobes,
+  // pressed together and split by a line down to the head (like an "m").
+  // They grow from short humps to tall ones. Mochi's eyes, Drop's smile.
+  humps: {
+    name: 'Humps',
+    h: 26, hAt: { child: 22.75, teen: 24.5 }, half: 12.5, eyeAt: 0.34, shineAt: 0.12,
+    frac: t => {
+      // (flat-topped at its widest, so no single row sticks out)
+      const d = t < 0.5 ? (0.5 - t) / 0.5 : (t - 0.5) / 0.55;
+      return Math.min(1, 1.06 * Math.pow(Math.max(0, 1 - d * d), 0.4));
+    },
+    lobes: {
+      child: { w: 7, cap: 3, baseH: 0.835 },
+      teen:  { w: 8, cap: 4, baseH: 0.774 },
+      adult: { w: 9, cap: 5, baseH: 0.73 }
+    },
+    face: {
+      eyes: {
+        happy:  { s: ['.##.', '#o##', '####', '####', '.##.'], gap: 5 },
+        sad:    { s: ['.##.', '#o##', '####', '####', '.##.'], gap: 5 },
+        sleepy: { s: ['####'], gap: 5, dy: 3 }
+      },
+      blush: { s: ['m.m', '.m.'], gap: 9, dy: 5 },
+      mouth: { happy: ['#.#', '.#.'], sad: ['.#.', '#.#'], sleepy: ['.#.'] },
+      eat: { open: ['#####', '##m##', '.###.'], shut: ['###'] },
+      mouthDy: 5
+    },
+    adult: {
+      eyes: {
+        happy:  { s: ['.##.', '#oo#', '#o##', '###o', '.##.'], gap: 5 },   // two sparkles
+        sad:    { s: ['.##.', '####', '#o##', '#oo#', '.##.'], gap: 5 },   // teary: shine low
+        sleepy: { s: ['####', '.##.'], gap: 5, dy: 2 }                     // heavy lids
+      },
+      blink: { s: ['####'], gap: 5, dy: 2 },
+      brows: { sad: { s: ['..##', '##..'], gap: 5, dy: -3 } },
+      blush: { s: ['m.m', '.m.'], gap: 9, dy: 5 },
+      mouth: { happy: ['#...#', '.###.'], sad: ['.###.', '#...#'], sleepy: ['.#.', '#.#', '.#.'] },
+      eat: { open: ['#####', '##m##', '.###.'], shut: ['###'] },
+      mouthDy: 6,
+      eyeAt: 0.46
+    }
   }
 };
 
@@ -229,9 +279,16 @@ export const BABY: Variant = {
   face: BABY_FACE
 };
 
-// The body to draw for a kind at a life stage
-export const shapeOf = (variant: VariantKey, stage: StageKey): Variant =>
-  stage === 'baby' ? BABY : VARIANTS[variant];
+// The body to draw for a kind at a life stage (with that stage's height)
+const atStage = new Map<string, Variant>();
+export function shapeOf(variant: VariantKey, stage: StageKey): Variant {
+  if (stage === 'baby') return BABY;
+  const v = VARIANTS[variant], h = v.hAt?.[stage];
+  if (h === undefined) return v;
+  const key = variant + '/' + stage;
+  if (!atStage.has(key)) atStage.set(key, { ...v, h });
+  return atStage.get(key)!;
+}
 
 // What to call it: just a slime until its kind shows, at the child stage
 export const kindName = (variant: VariantKey, stage: StageKey) => shapeOf(variant, stage).name;

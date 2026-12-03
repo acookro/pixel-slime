@@ -2,7 +2,7 @@
 
 // Dev-only URL options (not shown in the game):
 //   ?reset            start over with a fresh egg
-//   ?variant=bun      force what hatches (mochi, drop, bun, bumpy)
+//   ?variant=bun      force what hatches (mochi, drop, bun, bumpy, humps)
 //   ?color=teal       force the colour (moss, mint, lime, teal, sage, plum, rose, lilac)
 //   ?speed=60         make time pass faster (60 = one minute per second)
 export const params = new URLSearchParams(location.search);
