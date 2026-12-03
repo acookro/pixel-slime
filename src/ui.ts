@@ -1,7 +1,7 @@
 // DOM: info and mood text, action buttons, and the menu.
-import { TAPS_TO_HATCH } from './config.ts';
+import { TAPS_TO_HATCH, NAME_MAX } from './config.ts';
 import { COLORS, BACKGROUNDS, mix } from './palette.ts';
-import { state, setState, session, newState, save, stageInfo, minutesSince, applyElapsedTime } from './state.ts';
+import { state, setState, session, newState, save, stageInfo, minutesSince, applyElapsedTime, say } from './state.ts';
 import { kindName } from './slimes.ts';
 import type { FoodKey } from './food.ts';
 import { tidiness } from './mess.ts';
@@ -57,14 +57,20 @@ export function renderUI() {
     $('info').textContent = 'An egg';
     const left = TAPS_TO_HATCH - state.taps;
     $('mood').textContent = state.taps === 0 ? 'Tap the egg to hatch it' : 'Something is moving... (' + left + ')';
+    showNameForm(false);
     syncAdminPanel();
     return;
   }
 
-  // The name line; with the Status page open it also shows its age
-  $('info').textContent = COLORS[state.color].name + ' ' + kindName(state.variant, state.stage) +
-    ' · ' + stageInfo(state.stage).name +
-    (session.status ? ' · ' + formatAge(minutesSince(state.bornAt!)) : state.asleep ? ' · Asleep' : '');
+  // The name line: its name and life stage. Before it has a name, its
+  // colour and kind instead. The Status page adds those and its age.
+  const kind = COLORS[state.color].name + ' ' + kindName(state.variant, state.stage);
+  const stage = stageInfo(state.stage).name;
+  const age = formatAge(minutesSince(state.bornAt!));
+  $('info').textContent = state.name
+    ? state.name + (session.status ? ' · ' + kind + ' · ' + stage + ' · ' + age : ' · ' + stage + (state.asleep ? ' · Asleep' : ''))
+    : kind + ' · ' + stage + (session.status ? ' · ' + age : state.asleep ? ' · Asleep' : '');
+  showNameForm(session.hatchStart === null && (state.name === null || session.naming));
 
   syncAdminPanel();
   if (state.asleep) showMenu(null);   // passed out with the Feed or Play menu open
@@ -125,6 +131,29 @@ export function openMenu(open: boolean) {
   syncAdminPanel();
 }
 
+// ---- Naming ------------------------------------------------------------------
+// The form in the speech bubble: shown until it has a name, or to rename it
+function showNameForm(on: boolean) {
+  const form = $('name-form');
+  if (on && form.classList.contains('hidden')) {
+    form.classList.remove('hidden');
+    $<HTMLInputElement>('name-input').value = state.name ?? '';
+    $<HTMLInputElement>('name-input').focus();
+  } else if (!on) form.classList.add('hidden');
+}
+function submitName(e: Event) {
+  e.preventDefault();
+  const input = $<HTMLInputElement>('name-input');
+  const name = input.value.trim().slice(0, NAME_MAX);
+  if (!name) { input.focus(); return; }
+  state.name = name;
+  session.naming = false;
+  input.blur();
+  save();
+  say('Hi, ' + name + '!', 3000);
+  renderUI();
+}
+
 function startOver() {
   setState(newState());
   session.hatchStart = null;
@@ -132,6 +161,7 @@ function startOver() {
   session.announce = { text: '', until: 0 };
   session.dim = 0;
   session.status = false;
+  session.naming = false;
   session.wokeGrumpy = false;
   resetPet();
   clearParticles();
@@ -180,6 +210,8 @@ export function initUI() {
   $('menu-btn').onclick = () => openMenu($('menu').classList.contains('hidden'));
   $('menu-close').onclick = () => openMenu(false);
   $('reset-game').onclick = () => showConfirm(true);
+  $('rename').onclick = () => { session.naming = true; openMenu(false); renderUI(); };
+  $('name-form').onsubmit = submitName;
   $('confirm-no').onclick = () => showConfirm(false);
   $('confirm-yes').onclick = startOver;
 }

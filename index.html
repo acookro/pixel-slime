@@ -27,6 +27,10 @@
       <h3>Screen color</h3>
       <div class="swatches" id="swatches"></div>
     </div>
+    <div id="name-section">
+      <h3>Name</h3>
+      <div class="row"><button id="rename">Rename</button></div>
+    </div>
     <div>
       <h3>Reset game</h3>
       <div class="row" id="reset-row"><button id="reset-game">Reset game</button></div>
@@ -49,6 +53,12 @@
 <div class="bubble">
   <p id="info"></p>
   <p id="mood"></p>
+  <!-- Naming it: right after it hatches, or from the menu -->
+  <form id="name-form" class="name-form hidden">
+    <label for="name-input">Name your slime:</label>
+    <input id="name-input" maxlength="10" autocomplete="off" spellcheck="false">
+    <button id="name-ok" type="submit">OK</button>
+  </form>
 </div>
 
 <div id="game-ui" class="hidden">

@@ -78,11 +78,13 @@ canvas.onpointermove = e => { if (e.buttons & 1) playMove(sideOf(e)); };
 canvas.onpointerup = canvas.onpointercancel = () => { playRelease(); };
 // Keys: Space / Up hop, Left / Right (or A / D) slide. Used keys don't
 // scroll the page or press a focused button.
+// (not while typing its name)
+const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement;
 window.addEventListener('keydown', e => {
-  if (playKey(e.code, true, performance.now())) e.preventDefault();
+  if (!typing(e) && playKey(e.code, true, performance.now())) e.preventDefault();
 });
 window.addEventListener('keyup', e => {
-  if (playKey(e.code, false, performance.now())) e.preventDefault();
+  if (!typing(e) && playKey(e.code, false, performance.now())) e.preventDefault();
 });
 initUI();
 initAdmin();

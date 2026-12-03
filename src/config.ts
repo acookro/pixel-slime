@@ -15,6 +15,7 @@ export const WALK_SPEED = 0.012;   // grid cells per millisecond
 
 // ---- Egg -------------------------------------------------------------------
 export const TAPS_TO_HATCH = 5;
+export const NAME_MAX = 10;         // longest name you can give it
 // Newborns come out hungry
 export const HATCH_STATS = { hunger: 20, happy: 70, energy: 80 };
 

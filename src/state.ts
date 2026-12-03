@@ -21,6 +21,7 @@ export interface State {
   taps: number;
   variant: VariantKey;
   color: ColorKey;
+  name: string | null;    // what the player named it (asked for right after it hatches)
   spots: ColorKey[];      // the egg's spot colours: random, so they don't give the slime away
   stage: StageKey;
   bornAt: number | null;
@@ -52,7 +53,8 @@ export const session = {
   announce: { text: '', until: 0 },
   wokeGrumpy: false,      // the last wake-up was a grumpy one (for its animation)
   dim: 0,                 // how dark the screen is (0 to 1), fades with sleep
-  status: false           // the Status page is showing on the screen
+  status: false,          // the Status page is showing on the screen
+  naming: false           // renaming it (from the menu)
 };
 
 export function say(text: string, ms = 4000) {
@@ -68,6 +70,7 @@ export function newState(): State {
     variant: isKey(VARIANTS, v) ? v : pickKey(VARIANTS),
     color: isKey(COLORS, c) ? c : pickKey(COLORS),
     spots: randomSpots(),
+    name: null,
     stage: 'baby', bornAt: null,
     leftovers: [], poops: [], shells: [], digest: [],
     hunger: 100, happy: 100, energy: 100,
@@ -101,6 +104,7 @@ export function initState() {
   state.poops = state.poops || [];
   for (const p of state.poops) p.size = p.size || 'adult';   // saved before poops had sizes
   state.shells = state.shells || [];
+  state.name = state.name ?? null;
   state.spots = state.spots || randomSpots();
   state.digest = state.digest || [];
   state.asleep = state.asleep || null;
@@ -159,10 +163,11 @@ export function applyElapsedTime() {
       session.grow = { start: performance.now(), from: state.stage, older, step: 0 };
       state.stage = next;
       // (it only gets younger through the admin age buttons: no message)
-      const name = VARIANTS[state.variant].name;
+      const kind = VARIANTS[state.variant].name;
+      const who = state.name ?? 'Your ' + kind;
       // The first growth shows what kind of slime it is
-      if (older) say(next === 'child' ? "It's a " + name + '!' :
-                     next === 'adult' ? 'Your ' + name + ' is all grown up!' : 'Your ' + name + ' grew bigger!');
+      if (older) say(next === 'child' ? (state.name ? state.name + ' is a ' : "It's a ") + kind + '!' :
+                     next === 'adult' ? who + ' is all grown up!' : who + ' grew bigger!');
     }
   }
   state.lastSeen = now;

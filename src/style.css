@@ -68,6 +68,19 @@ button { font-family: inherit; margin: 8px 4px 0; padding: 6px 10px; cursor: poi
 }
 #info { margin: 0; font-size: 12px; font-weight: bold; min-height: 1.2em; }
 #mood { margin: 3px 0 0; min-height: 1.2em; }
+.name-form { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.name-form label { font-size: 12px; }
+.name-form input {
+  width: 9em; padding: 2px 6px;
+  font: bold 13px monospace; color: var(--ink);
+  background: var(--shell); border: 2px solid var(--ink); border-radius: 4px;
+}
+.name-form button {
+  padding: 2px 10px; font: bold 12px monospace; color: var(--ink);
+  background: var(--shell); border: 2px solid var(--ink); border-radius: 6px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.name-form button:active { transform: translateY(3px); box-shadow: none; }
 
 /* Pixel buttons: chunky outline, an icon over the label, and a hard
    shadow that goes away when pressed, like a toy's buttons */
