@@ -7,7 +7,7 @@ import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTi
 import { VARIANTS, shapeOf, type VariantKey } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey, FLAVOURS, foodPal, drawFood, type Flavour } from './food.ts';
 import { freeSpot, drawMesses, drawShells } from './mess.ts';
-import { getSick, SKULL, sickFx } from './sick.ts';
+import { getSick, SKULL, sickFx, BOTTLE, BOTTLE_PAL, MEDICINE, drawMedicine } from './sick.ts';
 import { pet, drawPet, SQUAT, poopDistance, type Pet, walkToEdge } from './pet.ts';
 import { drawEgg, drawHatching } from './egg.ts';
 import { HEART, HEART_PAL, SPARKLE, Z } from './particles.ts';
@@ -267,6 +267,10 @@ function buildGallery() {
   // cheeks, a wavy mouth and the skull), plus very sick and asleep
   row = addSection('Sick');
   addTile(row, 'skull', {}, () => sprite(SKULL, 29, 29, { o: '#e6efc4' }));
+  // Medicine: the bottle, then a drop falling into its open mouth
+  addTile(row, 'medicine bottle', {}, () => sprite(BOTTLE, 29, GROUND - BOTTLE.length, BOTTLE_PAL));
+  addTile(row, 'medicine · a drop falls', { state: { variant: 'drop', color, stage: 'adult', sick: { since: 0, severe: false, doses: 0, cause: 'mess' } }, pet: { mouth: 'open' } },
+    () => { drawPet('adult'); drawMedicine({ kind: 'medicine', t0: 0, gulps: 0 }, MEDICINE.appearMs + 350); });
   const sickness = { since: 0, severe: false, doses: 0, cause: 'mess' as const };
   for (const [vk, stage, label] of slimeStages) {
     addTile(row, label + ' · sick', { state: { variant: vk, color, stage, sick: sickness }, pet: { mood: null } },

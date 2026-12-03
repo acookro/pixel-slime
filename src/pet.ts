@@ -9,7 +9,7 @@ import { px, fillShape, shadeShape, bodyRows, bumpRows, lobeRows, drawShadow, dr
 import { state, session, save, say, stageInfo, currentMood, applyElapsedTime } from './state.ts';
 import { shapeOf, type Mood, type Mouth, type Variant } from './slimes.ts';
 import { FOODS, isSpoiled, foodPal, randomFlavour, type FoodKey, type Flavour } from './food.ts';
-import { ateTreat, takeMedicine, drawSkull, sickFx, SICK_MOUTH, SICK_BLUSH, SICK_TINT } from './sick.ts';
+import { ateTreat, drawSkull, sickFx, updateMedicine, SICK_MOUTH, SICK_BLUSH, SICK_TINT, type MedicineAction } from './sick.ts';
 import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop, occupied, digest } from './mess.ts';
 import { SHELL_HALF } from './egg.ts';
 import { spawnBits, spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
@@ -24,7 +24,7 @@ import { clamp } from './util.ts';
 export type Action =
   // Food drops, it walks over, takes three bites
   // (a candy has a flavour, and lands wrapped: unwrapAt is when it popped
-  // its wrapper; refuse: too full, or medicine when it isn't sick)
+  // its wrapper; refuse: it's too full)
   | { kind: 'feed'; stage: 'drop' | 'walk' | 'eat'; t0: number; food: FoodKey;
       fx: number; fy: number; vy: number;   // food position and fall speed
       bounced: boolean; bites: number; side: number; refuse: boolean;
@@ -43,7 +43,9 @@ export type Action =
   // Lying down to sleep, or passing out (sways dizzily, then flops)
   | { kind: 'doze'; t0: number; passedOut: boolean }
   // Waking up with a stretch (grumpy: a sad face)
-  | { kind: 'wake'; t0: number; grumpy: boolean };
+  | { kind: 'wake'; t0: number; grumpy: boolean }
+  // Taking medicine: drops from a bottle above it, into its mouth (sick.ts)
+  | MedicineAction;
 
 // Pooping: how squashed it gets while straining, and when the poop comes out
 export const SQUAT = { sx: 1.12, sy: 0.84 };
@@ -97,8 +99,22 @@ export function startFeed(key: FoodKey) {
   const fx = candidates.find(x => taken.every(t => Math.abs(t - x) >= 9)) ?? candidates[0];
   pet.action = { kind: 'feed', food: key, stage: 'drop', t0: performance.now(),
                  fx, fy: -45, vy: 0, bounced: false, bites: 0, side: 1,
-                 refuse: key === 'medicine' ? !state.sick : state.hunger >= FULL_AT,
+                 refuse: state.hunger >= FULL_AT,
                  flavour: key === 'candy' ? randomFlavour() : undefined, unwrapAt: null };
+}
+
+// Medicine: only when it's sick (otherwise it shakes its head)
+export function startMedicine() {
+  applyElapsedTime();
+  setBusy(true);
+  const time = performance.now();
+  if (!state.sick) {
+    pet.action = { kind: 'refuse', t0: time };
+    say("I'm not sick!", 2000);
+    renderUI();
+    return;
+  }
+  pet.action = { kind: 'medicine', t0: time, gulps: 0 };
 }
 
 export function startClean() {
@@ -170,6 +186,7 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
   if (a.kind === 'catch') return updateCatch(a, time, dt, v, scale);
   if (a.kind === 'doze') return updateDoze(a, time, scale);
   if (a.kind === 'wake') return updateWake(a, time);
+  if (a.kind === 'medicine') return updateMedicine(a, time, dt, scale);
 
   if (a.kind === 'refuse') {
     // Shake its head "no"
@@ -277,13 +294,6 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
         a.bounced = true; a.vy = -0.07;
         if (FOODS[a.food].wrapped) a.unwrapAt = time;   // the wrapper pops off
       }
-      else if (a.refuse && a.food === 'medicine') {
-        // Not sick: no thanks (the medicine goes back in the cupboard)
-        pet.action = { kind: 'refuse', t0: time };
-        say("I'm not sick!", 2000);
-        renderUI();
-        return false;
-      }
       else if (a.refuse) {
         // Not hungry: leave it on the ground and shake its head
         state.leftovers.push({ food: a.food, x: a.fx, at: Date.now(), flavour: a.flavour });
@@ -327,19 +337,6 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
   // Finished: apply the food's effects and celebrate
   const f = FOODS[a.food];
   state.happy = clamp(state.happy + f.happy);
-  if (a.food === 'medicine') {
-    // Yuck... but it works (a very sick slime needs a second dose)
-    if (takeMedicine() === 'cured') {
-      say('Yuck! ...but I feel better!', 3000);
-      spawnSparkles(pet.x);
-      pet.action = { kind: 'cheer', t0: time };
-    } else {
-      say('Yuck! I still feel sick...', 3000);
-      endAction(time);
-    }
-    tick();
-    return true;
-  }
   const before = state.hunger;
   state.hunger = clamp(state.hunger + f.hunger * stageInfo(state.stage).foodFill);
   digest(state.hunger - before);   // what it ate counts towards the next poop
@@ -452,6 +449,9 @@ export const LOOK: Record<StageKey, {
   adult: { shine: 3, curl: 3, rise: 0.45, glint: 'right', shade: 2, dither: true,  sideShade: true,  shadeMix: 0.4 }
 };
 
+// Where its mouth is (and the top of its head), updated each time it's drawn
+export const mouthAt = { x: 32, y: 40, top: 30 };
+
 // One span per row: the leftmost one (for shapes with bumps, which can have
 // several spans in a row)
 function leftEdges(rows: Rows): Rows {
@@ -514,7 +514,10 @@ export function drawPet(stageKey: StageKey) {
   const faceCx = cx + Math.round(pet.lean * (1 - eyeT));
   const mood = pet.mood || currentMood();
   const gapScale = stageKey === 'child' ? 0.8 : stageKey === 'teen' ? 0.9 : 1;
+  mouthAt.x = faceCx;
+  mouthAt.y = eyeY + face.mouthDy;
   drawFace(face, gapScale, faceCx, eyeY, mood, pet.mouth, pet.blinking,
            sick ? { blush: SICK_BLUSH, mouth: face.sickMouth ?? SICK_MOUTH } : undefined);
+  mouthAt.top = rows[0][0];
   if (sick) drawSkull(cx, Math.round(half), rows[0][0]);
 }

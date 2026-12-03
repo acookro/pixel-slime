@@ -1,6 +1,6 @@
 import { test, expect, STAGES, type Game } from './fixtures.ts';
 
-const feed = async (game: Game, food: 'berry' | 'candy' | 'medicine') => {
+const feed = async (game: Game, food: 'berry' | 'candy') => {
   await game.press('feed');
   await game.page.click(`[data-food="${food}"]`);
 };

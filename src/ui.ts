@@ -5,7 +5,7 @@ import { state, setState, session, newState, save, stageInfo, minutesSince, appl
 import { kindName } from './slimes.ts';
 import type { FoodKey } from './food.ts';
 import { tidiness } from './mess.ts';
-import { pet, resetPet, startFeed, startClean } from './pet.ts';
+import { pet, resetPet, startFeed, startClean, startMedicine } from './pet.ts';
 import { startGame, isGame, type GameKey } from './play.ts';
 import { toggleSleep } from './sleep.ts';
 import { addIcon, setButton } from './icons.ts';
@@ -196,6 +196,7 @@ export function initUI() {
     b.onclick = () => { showMenu(null); startGame(b.dataset.game as GameKey); };
   });
   $('clean').onclick = startClean;
+  $('medicine').onclick = startMedicine;
   $('status').onclick = () => toggleStatus();
   // Any other action closes the Status page first
   for (const id of ['feed', 'play', 'sleep', 'clean']) $(id).addEventListener('click', () => toggleStatus(false));

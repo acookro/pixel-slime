@@ -11,6 +11,7 @@ import { updateParticles, drawParticles } from './particles.ts';
 import { playPress, playMove, playRelease, playKey, drawGame } from './play.ts';
 import { updateDim, drawDim } from './sleep.ts';
 import { drawStatus, toggleStatus } from './status.ts';
+import { drawMedicine } from './sick.ts';
 import { loadSettings, applyBackground, renderUI, tick, initUI } from './ui.ts';
 import { applyAdmin, initAdmin } from './admin.ts';
 import { $ } from './util.ts';
@@ -38,6 +39,7 @@ function animate(time: number) {
     drawPet(growingStage(time));
     drawMesses(time);
     drawFood(pet.action, time);
+    if (pet.action?.kind === 'medicine') drawMedicine(pet.action, time);
     drawGame(time);
     // Asleep: the screen dims, but the Z's (and hearts) stay bright
     updateDim(dt);

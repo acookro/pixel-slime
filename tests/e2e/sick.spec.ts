@@ -1,11 +1,10 @@
 import { test, expect } from './fixtures.ts';
 
-test('medicine: refused when healthy', async ({ game, page }) => {
+test('medicine: refused when healthy', async ({ game }) => {
   await game.hatch();
   await game.setStats({ hunger: 100, happy: 50, energy: 100 });
   await game.press('feed');
-  await page.click('[data-food="medicine"]');
-  await game.until(() => true, '', 1);
+  await game.press('medicine');
   for (let i = 0; i < 120 && (await game.text('mood')) !== "I'm not sick!"; i++) await game.frames(1);
   expect(await game.text('mood')).toBe("I'm not sick!");
   await game.frames(150);
@@ -14,7 +13,7 @@ test('medicine: refused when healthy', async ({ game, page }) => {
   expect(s.leftovers).toHaveLength(0);         // and nothing left lying around
 });
 
-test('sick: no playing, then one dose of medicine cures it', async ({ game, page }) => {
+test('sick: no playing, then one dose of medicine cures it', async ({ game }) => {
   await game.hatch();
   await game.cleanUp();                        // the egg shell
   await game.setStats({ hunger: 100, happy: 50, energy: 100 });
@@ -25,7 +24,7 @@ test('sick: no playing, then one dose of medicine cures it', async ({ game, page
   expect(await game.text('mood')).toBe("I don't feel well...");
 
   await game.press('feed');
-  await page.click('[data-food="medicine"]');
+  await game.press('medicine');
   const s = await game.until(s => s.sick === null, 'the medicine cures it');
   expect(s.happy).toBeLessThan(50);            // it tasted bad
   expect(s.hunger).toBeGreaterThan(95);        // and isn't food

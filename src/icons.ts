@@ -6,6 +6,7 @@ import { FOODS } from './food.ts';
 import { BALL_FRAMES, BALL_PAL } from './hop.ts';
 import { STAR_FRAMES, STAR_PAL } from './catch.ts';
 import { HEART_FULL, HEART_PAL } from './status.ts';
+import { BOTTLE, BOTTLE_PAL } from './sick.ts';
 
 const YELLOW = { y: '#d9c45e' };
 
@@ -24,7 +25,7 @@ const icons = (): Record<string, Icon> => ICONS ??= {
   // Feed and Play menus
   berry:  { s: FOODS.berry.frames[0], pal: FOODS.berry.pal },
   candy:  { s: FOODS.candy.wrapped!, pal: FOODS.candy.pal },
-  medicine: { s: FOODS.medicine.frames[0], pal: FOODS.medicine.pal },
+  medicine: { s: BOTTLE, pal: BOTTLE_PAL },
   hop:    { s: BALL_FRAMES[0], pal: BALL_PAL },
   catch:  { s: STAR_FRAMES[0], pal: STAR_PAL },
   back:   { s: ['..#....', '.##....', '#######', '.##....', '..#....'] },

@@ -8,7 +8,7 @@ import type { Action } from './pet.ts';
 
 // Healthy food fills more and cheers a little; treats fill less and cheer
 // more (and too many give it a tummy ache, see sick.ts). Play (+20 happy)
-// is still the best way to cheer it up. Medicine cures it, but tastes bad.
+// is still the best way to cheer it up. (Medicine isn't food: see sick.ts.)
 // Frames show the food getting smaller with each bite.
 export interface Food {
   hunger: number;
@@ -20,7 +20,7 @@ export interface Food {
   wrapped?: Sprite;      // how it falls (the wrapper pops off when it lands)
 }
 
-export type FoodKey = 'berry' | 'candy' | 'medicine';
+export type FoodKey = 'berry' | 'candy';
 export const FOODS: Record<FoodKey, Food> = {
   berry: {
     hunger: 30, happy: 5, hearts: 1, say: 'Yum! That hit the spot.',
@@ -45,17 +45,6 @@ export const FOODS: Record<FoodKey, Food> = {
     // tilted, with a wrapper end fanning out at each corner
     wrapped: ['.##......', '#w#......', '##w###...', '..#occ#..', '..#ccc#..', '..#ccs#..', '...###w##', '......#w#', '......##.']
   },
-  // A capsule: cures it (one dose, or two when it's very sick), -5 happy
-  medicine: {
-    hunger: 0, happy: -5, hearts: 0, say: 'Yuck!',
-    pal: { r: '#6f8fb0', w: '#e6efc4' },
-    frames: [
-      ['.#####.', '#ow#rr#', '#ww#rr#', '.#####.'],
-      ['.###...', '#ow#...', '#ww#...', '.###...'],
-      ['.#.....', '#w#....', '.#.....'],
-      []
-    ]
-  }
 };
 
 // Candy flavours: each candy is a random one (only the colour changes)
@@ -80,8 +69,7 @@ const UNWRAP_MS = 450;
 // Spoiled food keeps its shape but turns a murky colour
 const SPOILED_PAL: Record<FoodKey, Record<string, string>> = {
   berry:    { r: '#6b6a4a', l: '#4f4f36' },
-  candy:    { c: '#8f8a5a', s: '#6b6a4a' },
-  medicine: { r: '#6b6a4a', w: '#8f8a5a' }
+  candy:    { c: '#8f8a5a', s: '#6b6a4a' }
 };
 
 export const isSpoiled = (item: Leftover) => minutesSince(item.at) >= SPOIL_MIN;
