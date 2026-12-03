@@ -6,7 +6,7 @@ import { ctx, setCtx, sprite } from './draw.ts';
 import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTime, type State, type StatKey } from './state.ts';
 import { VARIANTS, type VariantKey } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
-import { freeSpot, drawMesses } from './mess.ts';
+import { freeSpot, drawMesses, drawShells } from './mess.ts';
 import { pet, drawPet, SQUAT, poopDistance, type Pet } from './pet.ts';
 import { drawEgg, drawHatching } from './egg.ts';
 import { HEART, HEART_PAL, SPARKLE, Z } from './particles.ts';
@@ -104,7 +104,7 @@ interface SceneOverrides { state?: Partial<State>; pet?: Partial<Pet> }
 function withScene(target: HTMLCanvasElement, overrides: SceneOverrides, draw: () => void) {
   const saved = { ctx, state, pet: { ...pet } };
   setCtx(target.getContext('2d')!);
-  setState({ ...state, leftovers: [], poops: [], ...overrides.state });
+  setState({ ...state, leftovers: [], poops: [], shells: [], spots: ['rose', 'teal', 'lime'], ...overrides.state });
   Object.assign(pet, { x: 32, sx: 1, sy: 1, lean: 0, y: 0, mood: null, mouth: null, action: null, blinking: false }, overrides.pet);
   ctx.clearRect(0, 0, GRID, GRID);
   try { draw(); } finally {
@@ -267,13 +267,14 @@ function buildGallery() {
   for (let taps = 0; taps < TAPS_TO_HATCH; taps++) {
     addTile(row, taps + (taps === 1 ? ' tap' : ' taps'), { state: { color } }, () => drawEgg(0, 'all', 0, 0, taps));
   }
-  for (const t of [200, 550, 850, 1250]) {
+  for (const t of [200, 550, 850, 1150, 1400]) {
     addTile(row, 'hatching ' + t + 'ms', { state: { color, variant: state.variant || 'mochi', stage: 'baby' } }, () => {
       const keep = session.hatchStart;
       drawHatching(t);
       session.hatchStart = keep;
     });
   }
+  addTile(row, 'shell left behind', { state: { shells: [{ x: 32, at: 0 }] } }, () => drawShells());
 
   // Food: bites and spoiled
   row = addSection('Food');

@@ -1,7 +1,8 @@
 // Poop, tidiness, stink and the cleaning sweep.
 import {
   GRID, GROUND, MAX_MESS, TIDY_PER_POOP, TIDY_PER_SPOILED,
-  POOP_UNHAPPY_PER_MIN, SPOILED_UNHAPPY_PER_MIN, type StageKey
+  POOP_UNHAPPY_PER_MIN, SPOILED_UNHAPPY_PER_MIN, TIDY_PER_SHELL, SHELL_UNHAPPY_PER_MIN,
+  TAPS_TO_HATCH, type StageKey
 } from './config.ts';
 import { C } from './palette.ts';
 import { ctx, px, sprite, groundShadow, type Sprite } from './draw.ts';
@@ -9,6 +10,7 @@ import { state } from './state.ts';
 import { isSpoiled, drawLeftovers } from './food.ts';
 import type { Action } from './pet.ts';
 import { clamp } from './util.ts';
+import { drawEgg } from './egg.ts';
 
 // A stacked swirl: dark rows between the tiers read as the grooves.
 // One size per life stage, about the same size relative to the slime.
@@ -46,22 +48,31 @@ export const poopWidth = (size: StageKey) => POOPS[size][0].length;
 export function tidiness() {
   const spoiled = state.leftovers.filter(isSpoiled).length;
   const poops = state.poops.reduce((sum, p) => sum + TIDY_PER_POOP[p.size], 0);
-  return clamp(100 - poops - TIDY_PER_SPOILED * spoiled);
+  return clamp(100 - poops - TIDY_PER_SPOILED * spoiled - TIDY_PER_SHELL * state.shells.length);
 }
 export function messCount() {
-  return state.poops.length + state.leftovers.filter(isSpoiled).length;
+  return state.poops.length + state.leftovers.filter(isSpoiled).length + state.shells.length;
 }
 
 // Extra happiness lost per minute because of the mess on screen
 export function messUnhappiness() {
   const spoiled = state.leftovers.filter(isSpoiled).length;
   const poops = state.poops.reduce((sum, p) => sum + POOP_UNHAPPY_PER_MIN[p.size], 0);
-  return poops + SPOILED_UNHAPPY_PER_MIN * spoiled;
+  return poops + SPOILED_UNHAPPY_PER_MIN * spoiled + SHELL_UNHAPPY_PER_MIN * state.shells.length;
+}
+
+// Where things lie on the ground, so new things don't land on top of them.
+// A shell is wide, so it takes up a few spots.
+export function occupied() {
+  return [
+    ...[...state.poops, ...state.leftovers].map(i => i.x),
+    ...state.shells.flatMap(s => [s.x - 8, s.x, s.x + 8])
+  ];
 }
 
 // Pick a spot on the ground that isn't on top of something else
 export function freeSpot() {
-  const taken = [...state.poops, ...state.leftovers].map(i => i.x);
+  const taken = occupied();
   let best = 32, bestGap = -1;
   for (let i = 0; i < 12; i++) {
     const x = 8 + Math.round(Math.random() * 48);
@@ -102,7 +113,13 @@ export function drawStink(x: number, y: number, time: number) {
   ctx.globalAlpha = 1;
 }
 
-// Leftover food (fresh or spoiled) and poops, drawn behind the slime
+// The egg shells left from hatching. They're big, so they're drawn
+// behind the slime (unlike the other messes).
+export function drawShells() {
+  for (const s of state.shells) drawEgg(0, 'bottom', s.x - 32, 0, TAPS_TO_HATCH);
+}
+
+// Leftover food (fresh or spoiled) and poops
 export function drawMesses(time: number) {
   drawLeftovers(time);
   for (const p of state.poops) {

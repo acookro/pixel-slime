@@ -43,6 +43,7 @@ for (const stage of STAGES) {
 
 test('poops in a row spread out, never overlap, and stop at 6', async ({ game }) => {
   await game.hatch('bun', 'lime');
+  await game.cleanUp();                       // the egg shell counts towards the 6
   await game.setStats({ hunger: 100, happy: 100, energy: 100 });
   for (let i = 0; i < 7; i++) await queuePoop(game);
   await game.frames(2500);

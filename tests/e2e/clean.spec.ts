@@ -15,8 +15,20 @@ test('cleaning up a mess: "All clean!" and +5 happy', async ({ game }) => {
   expect(await game.disabled('feed')).toBe(false);
 });
 
+test('the egg shell stays after hatching until it is cleaned up', async ({ game }) => {
+  await game.hatch();
+  let s = await game.save();
+  expect(s.shells).toEqual([{ x: 32, at: expect.any(Number) }]);
+  await game.press('clean');
+  await game.frames(80);
+  s = await game.save();
+  expect(s.shells).toHaveLength(0);
+  expect(await game.text('mood')).toBe('All clean!');
+});
+
 test('nothing to clean: "Already spotless!" and no reward', async ({ game }) => {
   await game.hatch();
+  await game.cleanUp();                       // the egg shell
   await game.setStats({ hunger: 100, happy: 50, energy: 100 });
   await game.press('clean');
   await game.frames(80);

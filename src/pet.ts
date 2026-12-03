@@ -9,7 +9,8 @@ import { px, fillShape, shadeShape, bodyRows, drawShadow, drawFace } from './dra
 import { state, session, save, say, stageInfo, currentMood, applyElapsedTime } from './state.ts';
 import { VARIANTS, type Mood, type Mouth, type Variant } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
-import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop } from './mess.ts';
+import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop, occupied } from './mess.ts';
+import { SHELL_HALF } from './egg.ts';
 import { spawnBits, spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
 import type { GameAction } from './play.ts';
 import { updateHop } from './hop.ts';
@@ -86,7 +87,7 @@ export function startFeed(key: FoodKey) {
   // Drop the food on the side of the slime that has more room.
   // If it's full, it will refuse and the food stays on the ground.
   const dir = pet.x >= 32 ? -1 : 1;
-  const taken = [...state.poops, ...state.leftovers].map(i => i.x);
+  const taken = occupied();
   const candidates = [16, 22, 10, 28].flatMap(d => [pet.x + dir * d, pet.x - dir * d])
     .map(x => Math.round(Math.max(8, Math.min(56, x))));
   const fx = candidates.find(x => taken.every(t => Math.abs(t - x) >= 9)) ?? candidates[0];
@@ -122,7 +123,7 @@ function planPoop(v: Variant, scale: number) {
   const dist = poopDistance(v, state.stage);
   const half = Math.floor(poopWidth(state.stage) / 2);
   const margin = wanderMargin(v, scale);
-  const taken = [...state.poops, ...state.leftovers].map(i => i.x);
+  const taken = occupied();
   const gap = (x: number) => Math.min(CLEAR, ...taken.map(t => Math.abs(t - x)));
 
   const spots = [pet.x];
@@ -170,12 +171,16 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
     // A wave sweeps from right to left, washing away anything it passes
     pet.targetX = pet.x;
     a.sweepX = GRID + 2 - t * 0.075;
-    const before = state.poops.length + state.leftovers.length;
+    const count = () => state.poops.length + state.leftovers.length + state.shells.length;
+    const before = count();
     const washed = (i: { x: number }) => i.x + 4 > a.sweepX;
+    const shellWashed = (s: { x: number }) => s.x + SHELL_HALF > a.sweepX;
     for (const item of [...state.poops, ...state.leftovers].filter(washed)) spawnSparkles(item.x);
+    for (const s of state.shells.filter(shellWashed)) { spawnSparkles(s.x - 5); spawnSparkles(s.x + 5); }
     state.poops = state.poops.filter(i => !washed(i));
     state.leftovers = state.leftovers.filter(i => !washed(i));
-    a.cleaned += before - state.poops.length - state.leftovers.length;
+    state.shells = state.shells.filter(s => !shellWashed(s));
+    a.cleaned += before - count();
     if (a.sweepX < -4) {
       if (a.cleaned) {
         state.happy = clamp(state.happy + CLEAN_HAPPY);

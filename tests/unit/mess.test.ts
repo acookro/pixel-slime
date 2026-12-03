@@ -1,6 +1,6 @@
 // Mess: Tidy, the extra happiness drain, digestion while away, and old saves.
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { state, initState } from '../../src/state.ts';
+import { state, initState, randomSpots } from '../../src/state.ts';
 import { tidiness, messUnhappiness, catchUpDigestion } from '../../src/mess.ts';
 import { hatchedPet, advance, T0 } from './helpers.ts';
 
@@ -22,12 +22,28 @@ describe('Tidy', () => {
     hatchedPet(0, { poops, leftovers });
     expect(tidiness()).toBe(tidy);
   });
+
+  it('the egg shell left from hatching costs 15', () => {
+    hatchedPet(0, { shells: [{ x: 32, at: T0 }] });
+    expect(tidiness()).toBe(85);
+  });
+});
+
+describe('egg spots', () => {
+  it('are three different colours', () => {
+    for (let i = 0; i < 20; i++) expect(new Set(randomSpots()).size).toBe(3);
+  });
 });
 
 describe('mess makes it unhappy faster', () => {
   it('poop drains by size, spoiled food 0.4', () => {
     hatchedPet(0, { poops: [poop('baby'), poop('child'), poop('adult')], leftovers: [spoiled, fresh] });
     expect(messUnhappiness()).toBeCloseTo(0.35 + 0.5 + 0.6 + 0.4);
+  });
+
+  it('the egg shell drains 0.2', () => {
+    hatchedPet(0, { shells: [{ x: 32, at: T0 }] });
+    expect(messUnhappiness()).toBeCloseTo(0.2);
   });
 
   it('on top of the normal drop', () => {

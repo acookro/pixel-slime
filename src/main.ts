@@ -6,7 +6,7 @@ import { growingStage, updateGrowth, drawGrowFlash } from './grow.ts';
 import { updateEgg, drawIdleEgg, drawHatching, tapEgg } from './egg.ts';
 import { pet, updatePet, drawPet } from './pet.ts';
 import { drawFood } from './food.ts';
-import { drawMesses, drawSweep, catchUpDigestion } from './mess.ts';
+import { drawMesses, drawShells, drawSweep, catchUpDigestion } from './mess.ts';
 import { updateParticles, drawParticles } from './particles.ts';
 import { playPress, playMove, playRelease, playKey, drawGame } from './play.ts';
 import { updateDim, drawDim } from './sleep.ts';
@@ -34,6 +34,7 @@ function animate(time: number) {
   } else {
     updatePet(time, dt);
     updateGrowth(time);
+    drawShells();
     drawPet(growingStage(time));
     drawMesses(time);
     drawFood(pet.action);

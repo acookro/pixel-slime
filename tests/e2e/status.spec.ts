@@ -23,8 +23,9 @@ test('shows 5 hearts per need, in halves of 10', async ({ game }) => {
   await game.setStats({ hunger: 100, happy: 50, energy: 34 });
   await game.press('status');
   await game.frames(2);
-  // hunger 100, happy 50, energy 34 (3.4 halves rounds to 3), tidy 100 (no mess)
-  expect(await halfHearts(game)).toEqual([10, 5, 3, 10]);
+  // hunger 100, happy 50, energy 34 (3.4 halves rounds to 3),
+  // tidy 85 (the egg shell is still there; 8.5 rounds to 9)
+  expect(await halfHearts(game)).toEqual([10, 5, 3, 9]);
   expect(await game.text('status')).toBe('Back');
   expect(await game.text('info')).toMatch(/^Plum Bun · Baby · \d+ min$/);
 });

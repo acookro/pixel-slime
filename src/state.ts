@@ -14,16 +14,19 @@ const KEY = 'pixel-slime-v5';
 export type { StatKey };
 export interface Leftover { food: FoodKey; x: number; at: number }
 export interface Poop { x: number; at: number; size: StageKey }
+export interface Shell { x: number; at: number }
 
 export interface State {
   phase: 'egg' | 'pet';
   taps: number;
   variant: VariantKey;
   color: ColorKey;
+  spots: ColorKey[];      // the egg's spot colours: random, so they don't give the slime away
   stage: StageKey;
   bornAt: number | null;
   leftovers: Leftover[];
   poops: Poop[];
+  shells: Shell[];        // the bottom of the egg, left behind until it's cleaned up
   digest: number[];       // times when each meal turns into a poop
   hunger: number;
   happy: number;
@@ -56,20 +59,31 @@ export function say(text: string, ms = 4000) {
   session.announce = { text, until: Date.now() + ms };
 }
 
-// What will hatch is decided when the egg is laid (the egg's spots hint
-// at the colour), but it stays a surprise until it hatches.
+// What will hatch is decided when the egg is laid, but it stays a surprise
+// until it hatches: the egg's spots are random colours.
 export function newState(): State {
   const v = params.get('variant'), c = params.get('color');
   return {
     phase: 'egg', taps: 0,
     variant: isKey(VARIANTS, v) ? v : pickKey(VARIANTS),
     color: isKey(COLORS, c) ? c : pickKey(COLORS),
+    spots: randomSpots(),
     stage: 'baby', bornAt: null,
-    leftovers: [], poops: [], digest: [],
+    leftovers: [], poops: [], shells: [], digest: [],
     hunger: 100, happy: 100, energy: 100,
     asleep: null,
     lastSeen: Date.now()
   };
+}
+
+// Three different random colours for the egg's three spots
+export function randomSpots(): ColorKey[] {
+  const keys = Object.keys(COLORS) as ColorKey[];
+  for (let i = keys.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [keys[i], keys[j]] = [keys[j], keys[i]];
+  }
+  return keys.slice(0, 3);
 }
 
 function load(): State | null {
@@ -86,6 +100,8 @@ export function initState() {
   state.leftovers = state.leftovers || [];
   state.poops = state.poops || [];
   for (const p of state.poops) p.size = p.size || 'adult';   // saved before poops had sizes
+  state.shells = state.shells || [];
+  state.spots = state.spots || randomSpots();
   state.digest = state.digest || [];
   state.asleep = state.asleep || null;
 }

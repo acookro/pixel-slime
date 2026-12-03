@@ -113,3 +113,6 @@ export const TIDY_PER_SPOILED = 25;
 // yuckier than spoiled food, and bigger poops are worse.
 export const POOP_UNHAPPY_PER_MIN: Record<StageKey, number> = { baby: 0.35, child: 0.5, adult: 0.6 };
 export const SPOILED_UNHAPPY_PER_MIN = 0.4;
+// The egg shell left behind after hatching: clutter, not as yucky as poop
+export const TIDY_PER_SHELL = 15;
+export const SHELL_UNHAPPY_PER_MIN = 0.2;

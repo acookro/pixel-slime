@@ -16,6 +16,7 @@ const EGG = {
   }
 };
 const EGG_TOP = GROUND - EGG.h;
+export const SHELL_HALF = EGG.half;   // half the width of the shell left behind
 const CX = 32;
 
 // amp: how hard it's wobbling right now
@@ -68,6 +69,12 @@ const CRACKS: CrackPixel[] = (() => {
 })();
 const HAIR = mix(C.dark, C.egg, 0.45);
 
+const SPOTS = [
+  [[-5, 7], [-4, 7], [-5, 8]],
+  [[4, 11], [5, 11], [4, 12], [5, 12]],
+  [[-2, 19], [-1, 19], [-2, 20]]
+];
+
 // part: 'all', or one piece of the broken shell. dx/dy move the piece.
 // cracks: how many taps' worth of cracks to show.
 export function drawEgg(lean: number, part: 'all' | Piece = 'all', dx = 0, dy = 0, cracks = 0) {
@@ -82,13 +89,14 @@ export function drawEgg(lean: number, part: 'all' | Piece = 'all', dx = 0, dy = 
     return inPart(x - dx - CX - rowOffset(y - dy, lean), ry);
   });
 
-  // Spots in the colour of what's inside
-  const spots = [[-5, 7], [-4, 7], [-5, 8], [4, 11], [5, 11], [4, 12], [5, 12], [-2, 19], [-1, 19], [-2, 20]];
-  for (const [rx, ry] of spots) {
-    if (!inPart(rx, ry)) continue;
-    const y = EGG_TOP + ry;
-    px(CX + rx + rowOffset(y, lean) + dx, y + dy, COLORS[state.color].body);
-  }
+  // Three spots, each a random colour (so they don't give away what's inside)
+  SPOTS.forEach((spot, i) => {
+    for (const [rx, ry] of spot) {
+      if (!inPart(rx, ry)) continue;
+      const y = EGG_TOP + ry;
+      px(CX + rx + rowOffset(y, lean) + dx, y + dy, COLORS[state.spots[i]].body);
+    }
+  });
 
   // Cracks (inside the outline only)
   for (const c of CRACKS) {
@@ -128,6 +136,7 @@ function hatch() {
   state.hunger = HATCH_STATS.hunger;
   state.happy = HATCH_STATS.happy;
   state.energy = HATCH_STATS.energy;
+  state.shells.push({ x: CX, at: Date.now() });   // the bottom of the egg stays behind
   session.hatchStart = performance.now();
   say('A baby ' + COLORS[state.color].name + ' ' + VARIANTS[state.variant].name + ' hatched! It looks hungry.', 5000);
 }
@@ -135,6 +144,8 @@ function hatch() {
 // ---- Hatching animation ------------------------------------------------------
 const easeOutBack = (p: number) => 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;
 const HATCH_LIFT = 9;   // how far the baby rises: its eyes just clear the rim
+// Then it hops out of the shell, to the right
+const HOP_OUT_MS = 500, HOP_OUT_DX = 18, HOP_OUT_HEIGHT = 7;
 
 // Draws something (the baby) so that below the shell's rim it only shows
 // inside the egg's outline. Squashed wide as it pops up, the baby would
@@ -167,16 +178,18 @@ export function drawHatching(t: number) {
   pet.sx = 1 / Math.sqrt(pet.sy);
   pet.lean = 0;
   pet.x = 32;
-  // Lift it so it peeks over the broken rim, then let it settle as the
-  // shell sinks away
-  pet.y = s < 900 ? HATCH_LIFT * easeOutBack(p) : HATCH_LIFT * Math.max(0, 1 - (s - 900) / 400);
-
-  // The short bottom shell stays in front for a moment, then sinks away.
-  // While it's there, the baby stays inside it.
-  const shellDy = Math.round(Math.max(0, s - 900) * 0.05);
-  if (s < 1300) drawInShell(shellDy, () => drawPet('baby'));
-  else drawPet('baby');
-  if (s < 1300) drawEgg(0, 'bottom', 0, shellDy, TAPS_TO_HATCH);
+  // Lift it so it peeks over the broken rim, then it hops out of the
+  // shell to the side and lands on the ground. The shell stays.
+  if (s < 900) {
+    pet.y = HATCH_LIFT * easeOutBack(p);
+    drawInShell(0, () => drawPet('baby'));
+  } else {
+    const h = clamp01((s - 900) / HOP_OUT_MS);
+    pet.x = CX + HOP_OUT_DX * h;
+    pet.y = HATCH_LIFT * (1 - h) + HOP_OUT_HEIGHT * Math.sin(Math.PI * h);
+    drawPet('baby');   // behind the shell's front while it climbs out
+  }
+  drawEgg(0, 'bottom', 0, 0, TAPS_TO_HATCH);
 
   // The top breaks in two along the cracks: the pieces pop up and tumble
   // off to either side
@@ -185,10 +198,11 @@ export function drawHatching(t: number) {
     drawEgg(0, 'right', Math.round(s * 0.05), Math.round(-0.07 * s + 0.0001 * s * s), TAPS_TO_HATCH);
   }
 
-  if (s > 1300) {
+  if (s > 900 + HOP_OUT_MS) {
     session.hatchStart = null;
     pet.sx = pet.sy = 1;
     pet.y = 0;
+    pet.x = pet.targetX = CX + HOP_OUT_DX;
     renderUI();
   }
 }

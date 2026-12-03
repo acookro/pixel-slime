@@ -60,6 +60,13 @@ export class Game {
     if (AGE[stage]) { await this.jump(AGE[stage]); await this.frames(200); }
   }
 
+  // Cleans up (e.g. the egg shell left from hatching) and waits for the
+  // sweep and the happy hop to finish
+  async cleanUp() {
+    await this.press('clean');
+    await this.frames(160);
+  }
+
   // n frames of 16 ms each
   frames(n: number) { return this.step(16, n); }
   step(ms: number, n = 1) {
