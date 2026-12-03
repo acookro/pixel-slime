@@ -67,9 +67,8 @@ export const SICK_TINT = '#9aa86a';
 export const sickFx = { bob: 0, side: 1 };
 
 // Which side the skull goes on: it stays where it is unless it no longer
-// fits there. Worked out from where the slime stands (cx), not where its
-// head leans, so a shiver near the edge can't flip it back and forth.
-const SKULL_W = 7, ROOM = 2;   // ROOM: spare pixels for the lean
+// fits there, so wobbling near the edge can't flip it back and forth.
+const SKULL_W = 7, ROOM = 2;   // ROOM: a little spare, so it isn't right at the edge
 export function skullSide(cx: number, half: number, side: number) {
   const fitsRight = cx + half + 1 + SKULL_W + ROOM <= 64;
   const fitsLeft = cx - half - 1 - SKULL_W - ROOM >= 0;
@@ -77,10 +76,11 @@ export function skullSide(cx: number, half: number, side: number) {
   return fitsRight ? 1 : fitsLeft ? -1 : side;
 }
 
-// The skull, beside the top of its head. cx: where it stands; lean: how far
-// its head leans; half: half its width; top: its top row.
-export function drawSkull(cx: number, lean: number, half: number, top: number) {
+// The skull, beside the top of its head. cx: where it stands; half: half
+// its width; top: its top row. It floats on its own: it doesn't lean (or
+// shiver) with the head, only moves along when the slime walks.
+export function drawSkull(cx: number, half: number, top: number) {
   sickFx.side = skullSide(cx, half, sickFx.side);
-  const x = sickFx.side > 0 ? cx + lean + half + 1 : cx + lean - half - SKULL_W - 1;
+  const x = sickFx.side > 0 ? cx + half + 1 : cx - half - SKULL_W - 1;
   sprite(SKULL, x, top - 3 + sickFx.bob, { o: C.egg });
 }
