@@ -5,6 +5,7 @@ import { ctx, setCtx, sprite, type Sprite } from './draw.ts';
 import { FOODS } from './food.ts';
 import { BALL_FRAMES, BALL_PAL } from './hop.ts';
 import { STAR_FRAMES, STAR_PAL } from './catch.ts';
+import { HEART_FULL, HEART_PAL } from './status.ts';
 
 const YELLOW = { y: '#d9c45e' };
 
@@ -26,6 +27,8 @@ const icons = (): Record<string, Icon> => ICONS ??= {
   hop:    { s: BALL_FRAMES[0], pal: BALL_PAL },
   catch:  { s: STAR_FRAMES[0], pal: STAR_PAL },
   back:   { s: ['..#....', '.##....', '#######', '.##....', '..#....'] },
+  // The Status button: a heart, like on the Status page
+  status: { s: HEART_FULL, pal: HEART_PAL },
   // The menu button
   menu:   { s: ['#######', '.......', '#######', '.......', '#######'] }
 };

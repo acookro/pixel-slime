@@ -14,9 +14,10 @@ import { SLEEP_SHAPE, drawDim } from './sleep.ts';
 import { drawPips } from './play.ts';
 import { BALL_FRAMES, drawBall } from './hop.ts';
 import { iconNames, drawIcon } from './icons.ts';
+import { drawStatus, HEART_FULL, HEART_EMPTY, HEART_PAL as HEART_PAL_STATUS } from './status.ts';
 import { STAR_FRAMES, drawItem } from './catch.ts';
 import { settings, saveSettings, renderUI, openMenu } from './ui.ts';
-import { $, clamp } from './util.ts';
+import { $, clamp, formatAge } from './util.ts';
 
 // ---- Admin toggle ------------------------------------------------------------
 export function applyAdmin() {
@@ -41,14 +42,6 @@ export function syncAdminPanel() {
     : 'Age: ' + formatAge(age) + (nextStage ? ' · ' + nextStage.key + ' at ' + formatAge(next.until) : ' · fully grown');
   document.querySelectorAll<HTMLButtonElement>('[data-age], #admin-grow').forEach(b => { b.disabled = !hatched; });
   $<HTMLButtonElement>('admin-grow').disabled = !hatched || !nextStage;
-}
-
-// "42 min", "3 h 5 min", "2 d 4 h"
-function formatAge(minutes: number) {
-  const m = Math.floor(minutes % 60), h = Math.floor(minutes / 60) % 24, d = Math.floor(minutes / 1440);
-  if (d) return d + ' d' + (h ? ' ' + h + ' h' : '');
-  if (h) return h + ' h' + (m ? ' ' + m + ' min' : '');
-  return m + ' min';
 }
 
 // Makes it this many (game) minutes old. Only its age changes, not its
@@ -236,6 +229,18 @@ function buildGallery() {
         { state: { variant: vk, color, stage }, pet: { mood: 'sleepy', lean: 2.5 * Math.max(0.5, scale), sx: 1.04, sy: 0.92 } },
         () => drawPet(stage));
     }
+  }
+
+  // The Status page: the hearts, and the page at a few levels
+  row = addSection('Status');
+  addTile(row, 'heart · full', {}, () => sprite(HEART_FULL, 29, 29, HEART_PAL_STATUS));
+  addTile(row, 'heart · empty', {}, () => sprite(HEART_EMPTY, 29, 29, HEART_PAL_STATUS));
+  for (const [label, hunger, happy, energy, poops] of [
+    ['all full', 100, 100, 100, 0], ['mixed', 60, 30, 85, 1], ['needs care', 10, 45, 20, 2]
+  ] as const) {
+    addTile(row, 'status · ' + label,
+      { state: { hunger, happy, energy, poops: Array.from({ length: poops }, (_, i) => ({ x: 10 + i * 20, at: 0, size: 'adult' as const })) } },
+      () => drawStatus());
   }
 
   // The button icons (drawn small, at their real size)

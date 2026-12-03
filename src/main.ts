@@ -10,6 +10,7 @@ import { drawMesses, drawSweep, catchUpDigestion } from './mess.ts';
 import { updateParticles, drawParticles } from './particles.ts';
 import { playPress, playMove, playRelease, playKey, drawGame } from './play.ts';
 import { updateDim, drawDim } from './sleep.ts';
+import { drawStatus, toggleStatus } from './status.ts';
 import { loadSettings, applyBackground, renderUI, tick, initUI } from './ui.ts';
 import { applyAdmin, initAdmin } from './admin.ts';
 import { $ } from './util.ts';
@@ -25,6 +26,11 @@ function animate(time: number) {
     drawIdleEgg(time);
   } else if (session.hatchStart !== null) {
     drawHatching(time - session.hatchStart);
+  } else if (session.status) {
+    // The Status page replaces the scene (the pet keeps living underneath)
+    updatePet(time, dt);
+    updateGrowth(time);
+    drawStatus();
   } else {
     updatePet(time, dt);
     updateGrowth(time);
@@ -60,7 +66,9 @@ const sideOf = (e: PointerEvent) => {
   return e.clientX < r.left + r.width / 2 ? -1 : 1;
 };
 canvas.onpointerdown = e => {
-  if (e.button !== 0 || !playPress(sideOf(e), performance.now())) return;
+  if (e.button !== 0) return;
+  if (session.status) { toggleStatus(false); return; }   // tapping the screen closes the Status page
+  if (!playPress(sideOf(e), performance.now())) return;
   // Keep getting this pointer's events (so letting go is noticed) even if
   // it leaves the screen
   try { canvas.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ }

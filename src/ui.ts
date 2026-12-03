@@ -1,7 +1,7 @@
 // DOM: info and mood text, action buttons, meters, and the menu.
 import { TAPS_TO_HATCH } from './config.ts';
 import { COLORS, BACKGROUNDS, mix } from './palette.ts';
-import { state, setState, session, newState, save, stageInfo, applyElapsedTime } from './state.ts';
+import { state, setState, session, newState, save, stageInfo, minutesSince, applyElapsedTime } from './state.ts';
 import { VARIANTS } from './slimes.ts';
 import type { FoodKey } from './food.ts';
 import { tidiness } from './mess.ts';
@@ -9,9 +9,10 @@ import { pet, resetPet, startFeed, startClean } from './pet.ts';
 import { startGame, isGame, type GameKey } from './play.ts';
 import { toggleSleep } from './sleep.ts';
 import { addIcon, setButton } from './icons.ts';
+import { toggleStatus } from './status.ts';
 import { clearParticles } from './particles.ts';
 import { syncAdminPanel } from './admin.ts';
-import { $ } from './util.ts';
+import { $, formatAge } from './util.ts';
 
 // ---- Settings (kept separate from the pet, so a new egg keeps them) --------
 const SETTINGS_KEY = 'pixel-slime-settings';
@@ -61,8 +62,10 @@ export function renderUI() {
     return;
   }
 
+  // The name line; with the Status page open it also shows its age
   $('info').textContent = COLORS[state.color].name + ' ' + VARIANTS[state.variant].name +
-    ' · ' + stageInfo(state.stage).name + (state.asleep ? ' · Asleep' : '');
+    ' · ' + stageInfo(state.stage).name +
+    (session.status ? ' · ' + formatAge(minutesSince(state.bornAt!)) : state.asleep ? ' · Asleep' : '');
 
   $('hunger').style.width = state.hunger + '%';
   $('happy').style.width = state.happy + '%';
@@ -109,9 +112,11 @@ function updateButtons() {
   const asleep = state.phase === 'pet' && state.asleep !== null;
   document.querySelectorAll<HTMLButtonElement>('#actions button, #food-menu button, #play-menu button').forEach(b => {
     const noWhileAsleep = b.id === 'feed' || b.id === 'play' || b.closest('#food-menu, #play-menu') !== null;
-    b.disabled = busy || (asleep && noWhileAsleep);
+    // Status only shows a page, so it works even while the pet is busy
+    b.disabled = (busy && b.id !== 'status') || (asleep && noWhileAsleep);
   });
   setButton($('sleep'), asleep ? 'wake' : 'sleep', asleep ? 'Wake up' : 'Sleep');
+  setButton($('status'), session.status ? 'back' : 'status', session.status ? 'Back' : 'Status');
 }
 
 // ---- Menu --------------------------------------------------------------------
@@ -131,6 +136,7 @@ function startOver() {
   session.grow = null;
   session.announce = { text: '', until: 0 };
   session.dim = 0;
+  session.status = false;
   session.wokeGrumpy = false;
   resetPet();
   clearParticles();
@@ -157,6 +163,9 @@ export function initUI() {
     b.onclick = () => { showMenu(null); startGame(b.dataset.game as GameKey); };
   });
   $('clean').onclick = startClean;
+  $('status').onclick = () => toggleStatus();
+  // Any other action closes the Status page first
+  for (const id of ['feed', 'play', 'sleep', 'clean']) $(id).addEventListener('click', () => toggleStatus(false));
   $('sleep').onclick = toggleSleep;
 
   // Screen colour swatches

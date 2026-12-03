@@ -48,7 +48,8 @@ export const session = {
   grow: null as { start: number; from: StageKey; older: boolean; step: number } | null,
   announce: { text: '', until: 0 },
   wokeGrumpy: false,      // the last wake-up was a grumpy one (for its animation)
-  dim: 0                  // how dark the screen is (0 to 1), fades with sleep
+  dim: 0,                 // how dark the screen is (0 to 1), fades with sleep
+  status: false           // the Status page is showing on the screen
 };
 
 export function say(text: string, ms = 4000) {

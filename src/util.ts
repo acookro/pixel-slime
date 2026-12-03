@@ -12,3 +12,11 @@ export function isKey<T extends object>(obj: T, key: string | null): key is Extr
 }
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+// An age in (game) minutes: "42 min", "3 h 5 min", "2 d 4 h"
+export function formatAge(minutes: number) {
+  const m = Math.floor(minutes % 60), h = Math.floor(minutes / 60) % 24, d = Math.floor(minutes / 1440);
+  if (d) return d + ' d' + (h ? ' ' + h + ' h' : '');
+  if (h) return h + ' h' + (m ? ' ' + m + ' min' : '');
+  return m + ' min';
+}
