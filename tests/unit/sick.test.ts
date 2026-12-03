@@ -1,7 +1,7 @@
 // Sickness: germs from mess, too many treats, getting worse, medicine.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { state } from '../../src/state.ts';
-import { ateTreat, takeMedicine, germRate } from '../../src/sick.ts';
+import { ateTreat, takeMedicine, germRate, skullSide } from '../../src/sick.ts';
 import { hatchedPet, advance, said, T0 } from './helpers.ts';
 
 afterEach(() => { vi.useRealTimers(); });
@@ -54,6 +54,15 @@ describe('too many treats', () => {
     hatchedPet(ADULT);
     for (let i = 0; i < 6; i++) expect(ateTreat(T0 + i * 25 * 60000)).toBe(false);
     expect(state.sick).toBeNull();
+  });
+});
+
+describe('the skull', () => {
+  it('stays on its side while it still fits, so shivering cannot flip it', () => {
+    expect(skullSide(32, 15, 1)).toBe(1);
+    expect(skullSide(44, 15, 1)).toBe(-1);   // no room on the right any more
+    expect(skullSide(40, 15, -1)).toBe(-1);  // back where it fits on both: stays left
+    expect(skullSide(20, 15, -1)).toBe(1);   // no room on the left
   });
 });
 

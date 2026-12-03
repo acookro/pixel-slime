@@ -506,5 +506,5 @@ export function drawPet(stageKey: StageKey) {
   const gapScale = stageKey === 'child' ? 0.8 : stageKey === 'teen' ? 0.9 : 1;
   drawFace(face, gapScale, faceCx, eyeY, mood, pet.mouth, pet.blinking,
            sick ? { blush: SICK_BLUSH, mouth: face.sickMouth ?? SICK_MOUTH } : undefined);
-  if (sick) drawSkull(cx + Math.round(pet.lean), Math.round(half), rows[0][0]);
+  if (sick) drawSkull(cx, Math.round(pet.lean), Math.round(half), rows[0][0]);
 }

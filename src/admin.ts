@@ -7,7 +7,7 @@ import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTi
 import { VARIANTS, shapeOf, type VariantKey } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey, FLAVOURS, foodPal, drawFood, type Flavour } from './food.ts';
 import { freeSpot, drawMesses, drawShells } from './mess.ts';
-import { getSick, SKULL } from './sick.ts';
+import { getSick, SKULL, sickFx } from './sick.ts';
 import { pet, drawPet, SQUAT, poopDistance, type Pet } from './pet.ts';
 import { drawEgg, drawHatching } from './egg.ts';
 import { HEART, HEART_PAL, SPARKLE, Z } from './particles.ts';
@@ -116,8 +116,9 @@ let galleryColor: ColorKey | null = null;
 interface SceneOverrides { state?: Partial<State>; pet?: Partial<Pet> }
 
 function withScene(target: HTMLCanvasElement, overrides: SceneOverrides, draw: () => void) {
-  const saved = { ctx, state, pet: { ...pet } };
+  const saved = { ctx, state, pet: { ...pet }, sickFx: { ...sickFx } };
   setCtx(target.getContext('2d')!);
+  Object.assign(sickFx, { bob: 0, side: 1 });   // the skull still, on the right
   setState({ ...state, leftovers: [], poops: [], shells: [], spots: ['rose', 'teal', 'lime'], sick: null, germs: 0, ...overrides.state });
   Object.assign(pet, { x: 32, sx: 1, sy: 1, lean: 0, y: 0, mood: null, mouth: null, action: null, blinking: false }, overrides.pet);
   ctx.clearRect(0, 0, GRID, GRID);
@@ -125,6 +126,7 @@ function withScene(target: HTMLCanvasElement, overrides: SceneOverrides, draw: (
     setCtx(saved.ctx);
     setState(saved.state);
     Object.assign(pet, saved.pet);
+    Object.assign(sickFx, saved.sickFx);
   }
 }
 

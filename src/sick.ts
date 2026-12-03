@@ -62,14 +62,25 @@ export const SICK_MOUTH: Sprite = ['.#.#.', '#.#.#'];
 export const SICK_BLUSH = '#6f8a4a';
 export const SICK_TINT = '#9aa86a';
 
-// bob: how far the skull is bobbing right now (set while the game runs)
-export const sickFx = { bob: 0 };
+// bob: how far the skull is bobbing right now (set while the game runs).
+// side: which side of its head it's on (1: right, -1: left).
+export const sickFx = { bob: 0, side: 1 };
 
-// The skull, beside the top of its head (on the left if there's no room
-// on the right). headX: the centre; half: half its width; top: its top row.
-export function drawSkull(headX: number, half: number, top: number) {
-  const w = SKULL[0].length;
-  const right = headX + half + 1;
-  const x = right + w <= 63 ? right : headX - half - w - 1;
+// Which side the skull goes on: it stays where it is unless it no longer
+// fits there. Worked out from where the slime stands (cx), not where its
+// head leans, so a shiver near the edge can't flip it back and forth.
+const SKULL_W = 7, ROOM = 2;   // ROOM: spare pixels for the lean
+export function skullSide(cx: number, half: number, side: number) {
+  const fitsRight = cx + half + 1 + SKULL_W + ROOM <= 64;
+  const fitsLeft = cx - half - 1 - SKULL_W - ROOM >= 0;
+  if (side > 0 ? fitsRight : fitsLeft) return side;
+  return fitsRight ? 1 : fitsLeft ? -1 : side;
+}
+
+// The skull, beside the top of its head. cx: where it stands; lean: how far
+// its head leans; half: half its width; top: its top row.
+export function drawSkull(cx: number, lean: number, half: number, top: number) {
+  sickFx.side = skullSide(cx, half, sickFx.side);
+  const x = sickFx.side > 0 ? cx + lean + half + 1 : cx + lean - half - SKULL_W - 1;
   sprite(SKULL, x, top - 3 + sickFx.bob, { o: C.egg });
 }
