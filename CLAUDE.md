@@ -34,6 +34,7 @@ src/
   sleep.ts       Sleep button, doze / pass-out / wake animations, Z's, screen dimming
   grow.ts        growing up: the size flicker and the celebration
   status.ts      the Status page (hearts per need, on the screen)
+  font.ts        a tiny pixel font for words on the screen
   ui.ts          DOM: info/mood text, buttons, meters, menu, theme colours
   icons.ts       pixel icons for the buttons (drawn in code)
   admin.ts       admin panel, sliders, asset gallery
@@ -77,7 +78,7 @@ src/
 - **Poop:** due 20–40 min after each meal (at most 6 messes on screen). When one is due and the slime is free, it walks to a spot with room if needed, squats and strains (sleepy face), the poop plops out right beside it, and it scoots away. Poop comes in three sizes, matching the life stage when it was made (a baby's poop stays small after it grows). Poops that came due while the page was closed appear at random spots on load. Each mess item makes happiness drop faster: +0.4 per minute per spoiled food, and per poop by its size (baby 0.35, child 0.5, adult 0.6).
 - **Clean:** a wave sweeps right to left and removes everything it passes.
 - Time keeps passing while the page is closed (stats, growing, spoiling, digestion).
-- **Status:** like the handheld originals, the needs aren't on screen all the time. The Status button (a heart) shows them on the device's screen in place of the scene: one row per need with the icon of the button that helps (berry: hunger, ball: happy, moon: energy, diamond: tidy) and 4 hearts (rounded to quarters). The bubble adds its age. Back, tapping the screen, or any other action closes it; it works even while the pet is busy. The plain meters under the shell are for development only (hidden with the admin controls).
+- **Status:** like the handheld originals, the needs aren't on screen all the time. The Status button (a heart) shows them on the device's screen in place of the scene: one row per need, its name in a tiny pixel font (HUNGER, HAPPY, ENERGY, TIDY; `font.ts`) and 5 small hearts, filled in halves (each half is 10). The bubble adds its age. Back, tapping the screen, or any other action closes it; it works even while the pet is busy. The plain meters under the shell are for development only (hidden with the admin controls).
 
 ## Developer tools (keep these working)
 

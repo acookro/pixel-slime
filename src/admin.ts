@@ -14,7 +14,8 @@ import { SLEEP_SHAPE, drawDim } from './sleep.ts';
 import { drawPips } from './play.ts';
 import { BALL_FRAMES, drawBall } from './hop.ts';
 import { iconNames, drawIcon } from './icons.ts';
-import { drawStatus, HEART_FULL, HEART_EMPTY, HEART_PAL as HEART_PAL_STATUS } from './status.ts';
+import { drawStatus, HEARTS, HEART_PAL as HEART_PAL_STATUS } from './status.ts';
+import { FONT, drawText } from './font.ts';
 import { STAR_FRAMES, drawItem } from './catch.ts';
 import { settings, saveSettings, renderUI, openMenu } from './ui.ts';
 import { $, clamp, formatAge } from './util.ts';
@@ -233,10 +234,15 @@ function buildGallery() {
 
   // The Status page: the hearts, and the page at a few levels
   row = addSection('Status');
-  addTile(row, 'heart · full', {}, () => sprite(HEART_FULL, 29, 29, HEART_PAL_STATUS));
-  addTile(row, 'heart · empty', {}, () => sprite(HEART_EMPTY, 29, 29, HEART_PAL_STATUS));
+  for (const kind of ['full', 'half', 'empty'] as const)
+    addTile(row, 'heart · ' + kind, {}, () => sprite(HEARTS[kind], 30, 30, HEART_PAL_STATUS));
+  addTile(row, 'font', {}, () => {
+    const letters = Object.keys(FONT).join('');
+    drawText(letters.slice(0, 6), 8, 22);
+    drawText(letters.slice(6), 8, 32);
+  });
   for (const [label, hunger, happy, energy, poops] of [
-    ['all full', 100, 100, 100, 0], ['mixed', 60, 30, 85, 1], ['needs care', 10, 45, 20, 2]
+    ['all full', 100, 100, 100, 0], ['mixed', 63, 30, 85, 1], ['needs care', 10, 45, 20, 2]
   ] as const) {
     addTile(row, 'status · ' + label,
       { state: { hunger, happy, energy, poops: Array.from({ length: poops }, (_, i) => ({ x: 10 + i * 20, at: 0, size: 'adult' as const })) } },
