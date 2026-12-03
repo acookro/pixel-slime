@@ -32,7 +32,8 @@ export interface State {
   germs: number;          // 0-100: builds up from mess; at 100 it gets sick
   sick: Sickness | null;  // see sick.ts
   treats: number[];       // when it ate each recent treat (too many: a tummy ache)
-  digest: number[];       // times when each meal turns into a poop
+  digest: number[];       // times when each poop on its way comes out
+  digestion: number;      // food eaten towards the next poop (see digest in mess.ts)
   hunger: number;
   happy: number;
   energy: number;
@@ -76,7 +77,7 @@ export function newState(): State {
     spots: randomSpots(),
     name: null,
     stage: 'baby', bornAt: null,
-    leftovers: [], poops: [], shells: [], digest: [], germs: 0, sick: null, treats: [],
+    leftovers: [], poops: [], shells: [], digest: [], digestion: 0, germs: 0, sick: null, treats: [],
     hunger: 100, happy: 100, energy: 100,
     asleep: null,
     lastSeen: Date.now()
@@ -116,6 +117,7 @@ export function initState() {
   state.name = state.name ?? null;
   state.spots = state.spots || randomSpots();
   state.digest = state.digest || [];
+  state.digestion = state.digestion || 0;
   state.asleep = state.asleep || null;
 }
 

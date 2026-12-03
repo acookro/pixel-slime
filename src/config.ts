@@ -106,7 +106,8 @@ export const AUTO_EAT_BELOW = 60;    // eats leftover food on its own when this 
 export const SPOIL_MIN = 45;         // leftover food spoils after this many minutes
 
 // ---- Mess ------------------------------------------------------------------
-export const POOP_MIN = [20, 40];    // a poop shows up this many minutes after a meal
+export const POOP_EVERY = 100;       // a poop for every this much hunger its food restores
+export const POOP_MIN = [20, 40];    // it shows up this many minutes after the meal that filled it
 export const MAX_MESS = 6;           // no more poops once there's this much on screen
 // tidy = 100 - these per mess item. Poop costs depend on the poop's size
 // (the life stage it was made at), so a small baby poop costs less.

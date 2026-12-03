@@ -1,7 +1,7 @@
 // The pet on screen: movement, actions (feed, refuse, clean, cheer, poop,
 // play, doze, wake) and drawing.
 import {
-  GRID, GROUND, WALK_SPEED, FULL_AT, AUTO_EAT_BELOW, POOP_MIN, SPEED,
+  GRID, GROUND, WALK_SPEED, FULL_AT, AUTO_EAT_BELOW,
   CLEAN_HAPPY, SICK, type StageKey
 } from './config.ts';
 import { C, COLORS, mix } from './palette.ts';
@@ -10,7 +10,7 @@ import { state, session, save, say, stageInfo, currentMood, applyElapsedTime } f
 import { shapeOf, type Mood, type Mouth, type Variant } from './slimes.ts';
 import { FOODS, isSpoiled, foodPal, randomFlavour, type FoodKey, type Flavour } from './food.ts';
 import { ateTreat, takeMedicine, drawSkull, sickFx, SICK_MOUTH, SICK_BLUSH, SICK_TINT } from './sick.ts';
-import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop, occupied } from './mess.ts';
+import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop, occupied, digest } from './mess.ts';
 import { SHELL_HALF } from './egg.ts';
 import { spawnBits, spawnCrumbs, spawnHearts, spawnSparkles } from './particles.ts';
 import type { GameAction } from './play.ts';
@@ -340,9 +340,9 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
     tick();
     return true;
   }
+  const before = state.hunger;
   state.hunger = clamp(state.hunger + f.hunger * stageInfo(state.stage).foodFill);
-  const [lo, hi] = POOP_MIN;
-  state.digest.push(Date.now() + (lo + Math.random() * (hi - lo)) * 60000 / SPEED);
+  digest(state.hunger - before);   // what it ate counts towards the next poop
   say(f.say, 2500);
   spawnHearts(f.hearts, pet.x, GROUND - v.h * scale);
   pet.action = { kind: 'cheer', t0: time };

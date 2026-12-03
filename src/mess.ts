@@ -1,7 +1,7 @@
 // Poop, tidiness, stink and the cleaning sweep.
 import {
   GRID, GROUND, MAX_MESS, TIDY_PER_POOP, TIDY_PER_SPOILED,
-  POOP_UNHAPPY_PER_MIN, SPOILED_UNHAPPY_PER_MIN, TIDY_PER_SHELL, SHELL_UNHAPPY_PER_MIN,
+  POOP_UNHAPPY_PER_MIN, SPOILED_UNHAPPY_PER_MIN, POOP_EVERY, POOP_MIN, SPEED, TIDY_PER_SHELL, SHELL_UNHAPPY_PER_MIN,
   TAPS_TO_HATCH, type StageKey
 } from './config.ts';
 import { C } from './palette.ts';
@@ -93,6 +93,18 @@ export function freeSpot() {
 // size: the slime's life stage when it pooped
 export function addPoop(x = freeSpot(), size: StageKey = state.stage) {
   state.poops.push({ x, at: Date.now(), size });
+}
+
+// It ate: amount is how much hunger the food restored. Every POOP_EVERY of
+// that makes a poop, due POOP_MIN minutes later, so a few berries in a row
+// usually make one poop, and a candy barely counts.
+export function digest(amount: number, now = Date.now()) {
+  state.digestion += amount;
+  while (state.digestion >= POOP_EVERY) {
+    state.digestion -= POOP_EVERY;
+    const [lo, hi] = POOP_MIN;
+    state.digest.push(now + (lo + Math.random() * (hi - lo)) * 60000 / SPEED);
+  }
 }
 
 // A meal is ready to come out (the pet plays the pooping animation for it)

@@ -1,7 +1,7 @@
 // Mess: Tidy, the extra happiness drain, digestion while away, and old saves.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { state, initState, randomSpots } from '../../src/state.ts';
-import { tidiness, messUnhappiness, catchUpDigestion } from '../../src/mess.ts';
+import { tidiness, messUnhappiness, catchUpDigestion, digest } from '../../src/mess.ts';
 import { hatchedPet, advance, T0 } from './helpers.ts';
 
 afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
@@ -50,6 +50,34 @@ describe('mess makes it unhappy faster', () => {
     hatchedPet(3000, { poops: [poop('adult')] });
     advance(10);
     expect(state.happy).toBeCloseTo(100 - (1.0 + 0.6) * 10);
+  });
+});
+
+describe('digesting: a poop for every 100 hunger its food restores', () => {
+  it('a few berries in a row make one poop, 20-40 minutes later', () => {
+    hatchedPet(3000);
+    digest(30); digest(30); digest(30);       // three adult berries
+    expect(state.digest).toHaveLength(0);
+    expect(state.digestion).toBe(90);
+    digest(30);                                // the fourth tips it over
+    expect(state.digest).toHaveLength(1);
+    expect(state.digestion).toBe(20);
+    expect(state.digest[0] - T0).toBeGreaterThanOrEqual(20 * 60000);
+    expect(state.digest[0] - T0).toBeLessThanOrEqual(40 * 60000);
+  });
+
+  it('a candy barely counts', () => {
+    hatchedPet(3000);
+    for (let i = 0; i < 3; i++) digest(5);
+    expect(state.digest).toHaveLength(0);
+    expect(state.digestion).toBe(15);
+  });
+
+  it('a big catch-up can make more than one', () => {
+    hatchedPet(0);
+    digest(250);
+    expect(state.digest).toHaveLength(2);
+    expect(state.digestion).toBe(50);
   });
 });
 
