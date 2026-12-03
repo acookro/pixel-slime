@@ -6,7 +6,7 @@ import { GRID, GROUND, type StageKey } from './config.ts';
 import { C } from './palette.ts';
 import { ctx } from './draw.ts';
 import { state, session, stageInfo } from './state.ts';
-import { VARIANTS } from './slimes.ts';
+import { shapeOf } from './slimes.ts';
 import { pet } from './pet.ts';
 import { spawnBurst, spawnHearts } from './particles.ts';
 import { setBusy } from './ui.ts';
@@ -31,7 +31,7 @@ export function updateGrowth(now: number) {
   if (!g) return;
   const t = now - g.start;
   if (g.older) {
-    const v = VARIANTS[state.variant];
+    const v = shapeOf(state.variant, state.stage);
     const h = v.h * stageInfo(state.stage).scale;
     const middle = GROUND - Math.round(h / 2 + pet.y);
     if (g.step === 0) {

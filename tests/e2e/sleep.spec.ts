@@ -30,7 +30,7 @@ test.describe('going to bed', () => {
     expect(await game.disabled('play')).toBe(true);
     expect(await game.disabled('clean')).toBe(false);
     expect(await game.disabled('sleep')).toBe(false);
-    expect(await game.text('info')).toBe('Plum Bun · Baby · Asleep');
+    expect(await game.text('info')).toBe('Plum Slime · Baby · Asleep');
     expect(await game.text('mood')).toBe('Zzz...');
     expect(await dimness(game)).toBeGreaterThan(50);
   });

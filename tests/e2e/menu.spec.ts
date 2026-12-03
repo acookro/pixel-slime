@@ -34,7 +34,7 @@ test.describe('admin age tools', () => {
     await page.click('[data-age="child"]');
     let s = await game.save();
     expect(s.stage).toBe('child');
-    expect(await game.text('mood')).toBe('Your Bun grew bigger!');
+    expect(await game.text('mood')).toBe("It's a Bun!");
     expect(await game.text('info')).toBe('Plum Bun · Child');
     expect(await game.text('admin-age')).toBe('Age: 1 h · adult at 1 d');
     expect([s.hunger, s.happy, s.energy].map(Math.round)).toEqual([70, 70, 70]);
@@ -62,7 +62,7 @@ test.describe('admin age tools', () => {
     expect((await game.save()).stage).toBe('baby');
     await game.frames(140);                      // 6.2 s: growing is checked once a second
     expect((await game.save()).stage).toBe('child');
-    expect(await game.text('mood')).toBe('Your Bun grew bigger!');
+    expect(await game.text('mood')).toBe("It's a Bun!");
   });
 });
 

@@ -1,15 +1,13 @@
-import { test, expect, VARIANTS, STAGES, bodyHalf, columnsOf, type Game, type Variant, type Stage } from './fixtures.ts';
+import { test, expect, VARIANTS, STAGES, SCALE, bodyHalf, halfOf, columnsOf, type Game, type Variant, type Stage } from './fixtures.ts';
 
 const PLUM = '#a58fb0';
-const HALF: Record<Variant, number> = { mochi: 15, drop: 11, bun: 12 };
-const SCALE: Record<Stage, number> = { baby: 0.5, child: 0.8, adult: 1 };
 
 // Plays a whole game of Catch in the page, holding the arrow keys like a
 // player. perfect: catches every star, dodges every pebble. pebbles: the
 // opposite. still: never moves.
 async function playCatch(game: Game, variant: Variant, stage: Stage, mode: 'perfect' | 'pebbles' | 'still') {
   const w = bodyHalf(variant, stage);
-  const margin = Math.round(HALF[variant] * SCALE[stage] * 1.25) + 3;
+  const margin = Math.round(halfOf(variant, stage) * SCALE[stage] * 1.25) + 3;
   await game.startGame('catch');
   await game.page.evaluate(([mode, w, left, right]) => {
     const screen = document.querySelector<HTMLCanvasElement>('#screen')!;

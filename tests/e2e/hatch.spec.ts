@@ -11,7 +11,7 @@ test('cracks with each tap and hatches on the fifth', async ({ game, page }) => 
   await page.click('#screen');
   await game.frames(150);
   expect((await game.save()).phase).toBe('pet');
-  expect(await game.text('info')).toBe('Rose Drop · Baby');
+  expect(await game.text('info')).toBe('Rose Slime · Baby');
 });
 
 // The egg's outline per row (the same shape maths as egg.ts: 28 rows tall,

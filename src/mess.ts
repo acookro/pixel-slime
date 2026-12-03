@@ -30,6 +30,15 @@ export const POOPS: Record<StageKey, Sprite> = {
     '#poppp#',
     '#######'
   ],
+  teen: [           // three tiers, still narrow
+    '...#...',
+    '..#p#..',
+    '..###..',
+    '.#ppp#.',
+    '.#####.',
+    '#poppp#',
+    '#######'
+  ],
   adult: [
     '....#....',
     '...#p#...',

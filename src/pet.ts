@@ -7,7 +7,7 @@ import {
 import { C, COLORS, mix } from './palette.ts';
 import { px, fillShape, shadeShape, bodyRows, drawShadow, drawFace } from './draw.ts';
 import { state, session, save, say, stageInfo, currentMood, applyElapsedTime } from './state.ts';
-import { VARIANTS, type Mood, type Mouth, type Variant } from './slimes.ts';
+import { shapeOf, type Mood, type Mouth, type Variant } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
 import { POOP_PAL, addPoop, poopDue, poopWidth, takeDuePoop, occupied } from './mess.ts';
 import { SHELL_HALF } from './egg.ts';
@@ -321,7 +321,7 @@ export function endAction(time: number) {
 }
 
 export function updatePet(time: number, dt: number) {
-  const v = VARIANTS[state.variant];
+  const v = shapeOf(state.variant, state.stage);
   const scale = stageInfo(state.stage).scale;
   const margin = wanderMargin(v, scale);
   // A grumpy face lingers for a while after a bad wake-up
@@ -398,11 +398,12 @@ export const LOOK: Record<StageKey, {
 }> = {
   baby:  { shine: 1, curl: 0, rise: 1, glint: 'none',  shade: 0, dither: false, sideShade: false, shadeMix: 0 },
   child: { shine: 2, curl: 2, rise: 0.5, glint: 'none',  shade: 1, dither: true,  sideShade: false, shadeMix: 0.35 },
+  teen:  { shine: 3, curl: 2, rise: 0.47, glint: 'none', shade: 2, dither: true,  sideShade: false, shadeMix: 0.38 },
   adult: { shine: 3, curl: 3, rise: 0.45, glint: 'right', shade: 2, dither: true,  sideShade: true,  shadeMix: 0.4 }
 };
 
 export function drawPet(stageKey: StageKey) {
-  const v = VARIANTS[state.variant];
+  const v = shapeOf(state.variant, stageKey);
   const col = COLORS[state.color];
   const scale = stageInfo(stageKey).scale;
   const cx = Math.round(pet.x);
@@ -432,11 +433,11 @@ export function drawPet(stageKey: StageKey) {
   if (look.glint === 'below' && g) px(g[1] + 2, g[0], C.egg);
 
   // Face: placed relative to this body's height and lean, so it always fits
-  const face = stageKey === 'baby' ? v.baby : stageKey === 'adult' ? v.adult ?? v.face : v.face;
+  const face = stageKey === 'adult' ? v.adult ?? v.face : v.face;
   const eyeY = top + Math.round(h * (face.eyeAt ?? v.eyeAt));
   const eyeT = (eyeY - top) / h;
   const faceCx = cx + Math.round(pet.lean * (1 - eyeT));
   const mood = pet.mood || currentMood();
-  const gapScale = stageKey === 'child' ? 0.8 : 1;
+  const gapScale = stageKey === 'child' ? 0.8 : stageKey === 'teen' ? 0.9 : 1;
   drawFace(face, gapScale, faceCx, eyeY, mood, pet.mouth, pet.blinking);
 }

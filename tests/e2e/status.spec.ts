@@ -27,7 +27,7 @@ test('shows 5 hearts per need, in halves of 10', async ({ game }) => {
   // tidy 85 (the egg shell is still there; 8.5 rounds to 9)
   expect(await halfHearts(game)).toEqual([10, 5, 3, 9]);
   expect(await game.text('status')).toBe('Back');
-  expect(await game.text('info')).toMatch(/^Plum Bun · Baby · \d+ min$/);
+  expect(await game.text('info')).toMatch(/^Plum Slime · Baby · \d+ min$/);
 });
 
 test('Back, tapping the screen, or any action closes it', async ({ game, page }) => {

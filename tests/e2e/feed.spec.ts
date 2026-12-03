@@ -7,7 +7,7 @@ const feed = async (game: Game, food: 'berry' | 'cookie') => {
 
 test.describe('food fills more for younger slimes', () => {
   // Berry: +30 hunger x1.5 / x1.2 / x1, and +5 happy
-  const BERRY = { baby: 45, child: 36, adult: 30 };
+  const BERRY = { baby: 45, child: 36, teen: 33, adult: 30 };
   for (const stage of STAGES) {
     test(`${stage}: a berry fills ${BERRY[stage]}`, async ({ game }) => {
       await game.hatch('mochi', 'moss', stage);

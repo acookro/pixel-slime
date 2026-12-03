@@ -3,7 +3,6 @@ import { GRID, GROUND, TAPS_TO_HATCH, HATCH_STATS } from './config.ts';
 import { C, COLORS, mix } from './palette.ts';
 import { ctx, px, fillShape, bodyRows, drawShadow } from './draw.ts';
 import { state, session, save, say } from './state.ts';
-import { VARIANTS } from './slimes.ts';
 import { pet, drawPet } from './pet.ts';
 import { renderUI } from './ui.ts';
 import { clamp01 } from './util.ts';
@@ -138,7 +137,7 @@ function hatch() {
   state.energy = HATCH_STATS.energy;
   state.shells.push({ x: CX, at: Date.now() });   // the bottom of the egg stays behind
   session.hatchStart = performance.now();
-  say('A baby ' + COLORS[state.color].name + ' ' + VARIANTS[state.variant].name + ' hatched! It looks hungry.', 5000);
+  say('A baby ' + COLORS[state.color].name.toLowerCase() + ' slime hatched! It looks hungry.', 5000);
 }
 
 // ---- Hatching animation ------------------------------------------------------

@@ -160,7 +160,9 @@ export function applyElapsedTime() {
       state.stage = next;
       // (it only gets younger through the admin age buttons: no message)
       const name = VARIANTS[state.variant].name;
-      if (older) say(next === 'adult' ? 'Your ' + name + ' is all grown up!' : 'Your ' + name + ' grew bigger!');
+      // The first growth shows what kind of slime it is
+      if (older) say(next === 'child' ? "It's a " + name + '!' :
+                     next === 'adult' ? 'Your ' + name + ' is all grown up!' : 'Your ' + name + ' grew bigger!');
     }
   }
   state.lastSeen = now;

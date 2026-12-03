@@ -1,6 +1,6 @@
-import { test, expect, STAGES, columnsOf, type Game } from './fixtures.ts';
+import { test, expect, STAGES, SCALE, halfOf, columnsOf, type Game } from './fixtures.ts';
 
-const POOP_WIDTH = { baby: 5, child: 7, adult: 9 };
+const POOP_WIDTH = { baby: 5, child: 7, teen: 7, adult: 9 };
 const queuePoop = (game: Game) => game.press('admin-poop');
 
 // Steps until a new poop lands (or gives up); returns the save at that frame
@@ -35,8 +35,7 @@ for (const stage of STAGES) {
     // The slime's centre on that frame, from its body colour near the ground
     const xs = columnsOf(await game.pixels(), '#6fa89a', 40, 51);
     const centre = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const scale = { baby: 0.5, child: 0.8, adult: 1 }[stage];
-    const expected = Math.round(15 * scale * 1.12) + Math.floor(POOP_WIDTH[stage] / 2) + 2;
+    const expected = Math.round(halfOf('mochi', stage) * SCALE[stage] * 1.12) + Math.floor(POOP_WIDTH[stage] / 2) + 2;
     expect(Math.abs(Math.abs(poop.x - centre) - expected)).toBeLessThanOrEqual(1);
   });
 }

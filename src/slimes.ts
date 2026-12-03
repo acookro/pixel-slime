@@ -1,6 +1,7 @@
-// The three slimes. Each has its own body shape and three faces: a small
-// baby face, a child face, and a more expressive adult face (eyebrows,
-// extra sparkle, blinking).
+// The slimes. Every baby is the same small round blob (BABY), so what it
+// will grow into stays a surprise; from the child stage on, each kind has its
+// own body shape and two faces: a child face (also the teen's) and a more
+// expressive adult face (eyebrows, extra sparkle, blinking).
 import type { StageKey } from './config.ts';
 import { sprite, type Sprite } from './draw.ts';
 
@@ -29,9 +30,8 @@ export interface Variant {
   eyeAt: number;         // eye row, as a fraction of the body's height
   shineAt: number;       // shine row, as a fraction of the body's height
   frac: (t: number) => number;   // body width at t (0 = top, 1 = bottom)
-  face: FaceSpec;        // the child's face (and the adult's, if it has no `adult`)
+  face: FaceSpec;        // the child's and teen's face (and the adult's, if it has no `adult`)
   adult?: FaceSpec;      // the adult's own, more expressive face
-  baby: FaceSpec;
   // Extra decoration drawn behind the body
   extra?: (cx: number, top: number, lean: number, stage: StageKey) => void;
 }
@@ -74,17 +74,6 @@ export const VARIANTS: Record<VariantKey, Variant> = {
       mouth: { happy: ['#.#.#', '#m#m#', '.#.#.'], sad: ['.###.', '#...#'], sleepy: ['..#..', '.#.#.', '..#..'] },
       eat: { open: ['#####', '##m##', '.###.'], shut: ['.###.'] },
       mouthDy: 4
-    },
-    baby: {
-      eyes: {
-        happy:  { s: ['o#', '##'], gap: 3 },
-        sad:    { s: ['o#', '##'], gap: 3 },
-        sleepy: { s: ['##'], gap: 3, dy: 1 }
-      },
-      blush: { s: ['m'], gap: 5, dy: 2 },
-      mouth: BABY_MOUTH,
-      eat: BABY_EAT,
-      mouthDy: 2
     }
   },
 
@@ -120,18 +109,6 @@ export const VARIANTS: Record<VariantKey, Variant> = {
       mouth: { happy: ['#...#', '.###.'], sad: ['.###.', '#...#'], sleepy: ['.#.', '#.#', '.#.'] },
       eat: { open: ['#####', '##m##', '.###.'], shut: ['###'] },
       mouthDy: 5
-    },
-    baby: {
-      eyes: {
-        happy:  { s: ['o#', '##', '##'], gap: 2 },
-        sad:    { s: ['o#', '##', '##'], gap: 2 },
-        sleepy: { s: ['##'], gap: 2, dy: 2 }
-      },
-      blush: { s: ['m'], gap: 3, dy: 3 },
-      mouth: BABY_MOUTH,
-      eat: BABY_EAT,
-      mouthDy: 3,
-      eyeAt: 0.45          // higher than the adult's, so the mouth clears the tip
     }
   },
 
@@ -167,25 +144,44 @@ export const VARIANTS: Record<VariantKey, Variant> = {
       eat: { open: ['#####', '##m##', '.###.'], shut: ['###'] },
       mouthDy: 4
     },
-    baby: {
-      eyes: {
-        happy:  { s: ['.#.', '#.#'], gap: 2 },
-        sad:    { s: ['o#', '##'], gap: 2 },
-        sleepy: { s: ['###'], gap: 2, dy: 1 }
-      },
-      blush: { s: ['m'], gap: 4, dy: 2 },
-      mouth: BABY_MOUTH,
-      eat: BABY_EAT,
-      mouthDy: 3,
-      eyeAt: 0.36          // higher than the adult's, so the mouth clears the bottom
-    },
     // The sprout sits on top of the head and sways with the lean. It grows
-    // with the slime: two tiny leaves, then a pair on a stem, then two pairs.
+    // with the slime: two tiny leaves on a child, a pair on a stem on a teen,
+    // then two pairs.
     extra(cx, top, lean, stage) {
       const x = cx + Math.round(lean);
-      if (stage === 'baby') sprite(['m.m', '.#.'], x - 1, top - 2);
-      else if (stage === 'child') sprite(['##.##', 'mm#mm', '..#..', '..#..'], x - 2, top - 4);
+      if (stage === 'child') sprite(['m.m', '.#.'], x - 1, top - 2);
+      else if (stage === 'teen') sprite(['##.##', 'mm#mm', '..#..', '..#..'], x - 2, top - 4);
       else sprite(['##.##', 'mm#mm', '..#..', '##.##', 'mm#mm', '..#..', '..#..'], x - 2, top - 7);
     }
   }
 };
+
+// Every baby: a small round blob with a simple face, the same for all kinds
+const BABY_FACE: FaceSpec = {
+  eyes: {
+    happy:  { s: ['o#', '##'], gap: 3 },
+    sad:    { s: ['o#', '##'], gap: 3 },
+    sleepy: { s: ['##'], gap: 3, dy: 1 }
+  },
+  blush: { s: ['m'], gap: 5, dy: 2 },
+  mouth: BABY_MOUTH,
+  eat: BABY_EAT,
+  mouthDy: 2
+};
+export const BABY: Variant = {
+  name: 'Slime',
+  h: 20, half: 11.5, eyeAt: 0.33, shineAt: 0.25,
+  // Round on top, a little flatter where it sits
+  frac: t => {
+    const d = t < 0.55 ? (0.55 - t) / 0.6 : (t - 0.55) / 0.62;
+    return Math.sqrt(Math.max(0, 1 - d * d));
+  },
+  face: BABY_FACE
+};
+
+// The body to draw for a kind at a life stage
+export const shapeOf = (variant: VariantKey, stage: StageKey): Variant =>
+  stage === 'baby' ? BABY : VARIANTS[variant];
+
+// What to call it: just a slime until its kind shows, at the child stage
+export const kindName = (variant: VariantKey, stage: StageKey) => shapeOf(variant, stage).name;

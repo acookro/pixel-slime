@@ -1,10 +1,10 @@
 // Developer tools: the admin panel (stat sliders, forced messes, age), the
 // "Show admin controls" toggle, and the asset gallery.
-import { GRID, GROUND, HOP, SPEED, SPOIL_MIN, STAGES, TAPS_TO_HATCH, TIDY_PER_POOP, TIDY_PER_SPOILED } from './config.ts';
+import { GRID, GROUND, HOP, SPEED, SPOIL_MIN, STAGES, TAPS_TO_HATCH, TIDY_PER_POOP, TIDY_PER_SPOILED, type StageKey } from './config.ts';
 import { C, COLORS, type ColorKey } from './palette.ts';
 import { ctx, setCtx, sprite } from './draw.ts';
 import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTime, type State, type StatKey } from './state.ts';
-import { VARIANTS, type VariantKey } from './slimes.ts';
+import { VARIANTS, shapeOf, type VariantKey } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey } from './food.ts';
 import { freeSpot, drawMesses, drawShells } from './mess.ts';
 import { pet, drawPet, SQUAT, poopDistance, type Pet } from './pet.ts';
@@ -138,14 +138,25 @@ function addSection(title: string) {
 function buildGallery() {
   $('gallery-body').innerHTML = '';
   const color = galleryColor!;
-  const ages = { baby: 1, child: 120, adult: 3000 };
+  const GROWN: StageKey[] = ['child', 'teen', 'adult'];
+  // Every slime at every stage, for the per-stage sections: the shared baby
+  // once, then each kind as it grows
+  const slimeStages: [vk: VariantKey, stage: StageKey, label: string][] = [
+    ['mochi', 'baby', 'baby'],
+    ...(Object.keys(VARIANTS) as VariantKey[]).flatMap(vk =>
+      GROWN.map(stage => [vk, stage, VARIANTS[vk].name + ' ' + stage] as [VariantKey, StageKey, string]))
+  ];
   const old = spoiledTime();
   const variantKeys = Object.keys(VARIANTS) as VariantKey[];
 
-  // Every slime, every age, every face
-  for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
-    const row = addSection(v.name);
-    for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
+  // Every slime, every age, every face: the shared baby, then each kind
+  const faceSections: [name: string, vk: VariantKey, stages: StageKey[]][] = [
+    ['Baby (every kind)', 'mochi', ['baby']],
+    ...(Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]).map(([vk, v]) => [v.name, vk, GROWN] as [string, VariantKey, StageKey[]])
+  ];
+  for (const [name, vk, stages] of faceSections) {
+    const row = addSection(name);
+    for (const stage of stages) {
       for (const [label, mood, mouth] of [['happy', 'happy', null], ['sad', 'sad', null], ['sleepy', 'sleepy', null],
                                           ['eating: open', 'happy', 'open'], ['eating: shut', 'happy', 'shut']] as const) {
         addTile(row, stage + ' · ' + label,
@@ -166,15 +177,15 @@ function buildGallery() {
   // Pooping: each poop size on its own, then straining with the poop where
   // it lands, at every age
   let row = addSection('Pooping');
-  for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
+  for (const stage of STAGES.map(st => st.key)) {
     addTile(row, 'poop · ' + stage, { state: { poops: [{ x: 32, at: 0, size: stage }] } },
       () => drawMesses(performance.now()));
   }
-  for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
-    for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
-      const dist = poopDistance(v, stage);
+  for (const [vk, stage, label] of slimeStages) {
+    {
+      const dist = poopDistance(shapeOf(vk, stage), stage);
       const x = 32 - Math.round(dist / 2);
-      addTile(row, v.name + ' ' + stage + ' · straining',
+      addTile(row, label + ' · straining',
         { state: { variant: vk, color, stage, poops: [{ x: x + dist, at: 0, size: stage }] },
           pet: { x, mood: 'sleepy', sx: SQUAT.sx, sy: SQUAT.sy } },
         () => { drawPet(stage); drawMesses(performance.now()); });
@@ -186,13 +197,13 @@ function buildGallery() {
   row = addSection('Play');
   BALL_FRAMES.forEach((_, i) => addTile(row, 'ball · roll ' + (i + 1), {}, () => drawBall(32, 0, i * 4)));
   addTile(row, 'markers · 2 clear, 1 miss', {}, () => drawPips(['clear', 'clear', 'miss'], HOP.balls));
-  for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
-    for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
-      const w = Math.round(v.half * stageInfo(stage).scale);
-      addTile(row, v.name + ' ' + stage + ' · hop',
+  for (const [vk, stage, label] of slimeStages) {
+    {
+      const w = Math.round(shapeOf(vk, stage).half * stageInfo(stage).scale);
+      addTile(row, label + ' · hop',
         { state: { variant: vk, color, stage }, pet: { mood: 'happy', y: HOP.hopHeight, sx: 0.92, sy: 1.1 } },
         () => { drawPet(stage); drawBall(32, 0, 0); });
-      addTile(row, v.name + ' ' + stage + ' · bonk',
+      addTile(row, label + ' · bonk',
         { state: { variant: vk, color, stage }, pet: { mood: 'sad', sx: 1.15, sy: 0.78 } },
         () => { drawPet(stage); drawBall(32 + w + 3, 0, 0); });
     }
@@ -203,10 +214,10 @@ function buildGallery() {
   STAR_FRAMES.forEach((_, i) => addTile(row, 'star · twinkle ' + (i + 1), {}, () => drawItem('star', 32, 24, i)));
   addTile(row, 'pebble', {}, () => drawItem('pebble', 32, 24));
   addTile(row, 'pebble · landing', {}, () => drawItem('pebble', 32, GROUND - 6));
-  for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
-    for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
-      const top = GROUND - Math.round(v.h * stageInfo(stage).scale);
-      addTile(row, v.name + ' ' + stage + ' · catching',
+  for (const [vk, stage, label] of slimeStages) {
+    {
+      const top = GROUND - Math.round(shapeOf(vk, stage).h * stageInfo(stage).scale);
+      addTile(row, label + ' · catching',
         { state: { variant: vk, color, stage }, pet: { mood: 'happy', mouth: 'open' } },
         () => { drawPet(stage); drawItem('star', 32, top - 10, 0); });
     }
@@ -216,17 +227,18 @@ function buildGallery() {
   // and passing out (swaying dizzily)
   row = addSection('Sleep');
   addTile(row, 'Z', {}, () => { drawDim(1); sprite(Z, 30, 30); });
-  for (const [vk, v] of Object.entries(VARIANTS) as [VariantKey, typeof VARIANTS[VariantKey]][]) {
-    for (const stage of Object.keys(ages) as (keyof typeof ages)[]) {
+  for (const [vk, stage, label] of slimeStages) {
+    {
+      const v = shapeOf(vk, stage);
       const scale = stageInfo(stage).scale;
-      addTile(row, v.name + ' ' + stage + ' · asleep',
+      addTile(row, label + ' · asleep',
         { state: { variant: vk, color, stage }, pet: { mood: 'sleepy', blinking: true, sx: SLEEP_SHAPE.sx, sy: SLEEP_SHAPE.sy } },
         () => {
           drawPet(stage);
           drawDim(1);
           sprite(Z, 32 + Math.round(v.half * scale * 0.5), GROUND - Math.round(v.h * scale * SLEEP_SHAPE.sy) - 9);
         });
-      addTile(row, v.name + ' ' + stage + ' · passing out',
+      addTile(row, label + ' · passing out',
         { state: { variant: vk, color, stage }, pet: { mood: 'sleepy', lean: 2.5 * Math.max(0.5, scale), sx: 1.04, sy: 0.92 } },
         () => drawPet(stage));
     }

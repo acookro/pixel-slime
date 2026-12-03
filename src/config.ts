@@ -20,7 +20,7 @@ export const HATCH_STATS = { hunger: 20, happy: 70, energy: 80 };
 
 // ---- Stats and life stages ---------------------------------------------------
 export type StatKey = 'hunger' | 'happy' | 'energy';
-export type StageKey = 'baby' | 'child' | 'adult';
+export type StageKey = 'baby' | 'child' | 'teen' | 'adult';
 export interface Stage {
   key: StageKey;
   name: string;
@@ -36,8 +36,10 @@ export interface Stage {
 export const STAGES: Stage[] = [
   { key: 'baby',  name: 'Baby',  scale: 0.5, until: 60,
     decay: { hunger: 3.0, happy: 1.5, energy: 1.6 }, foodFill: 1.5, sleepRegen: 4 },
-  { key: 'child', name: 'Child', scale: 0.8, until: 60 * 24,
+  { key: 'child', name: 'Child', scale: 0.8, until: 60 * 12,
     decay: { hunger: 2.0, happy: 1.2, energy: 1.1 }, foodFill: 1.2, sleepRegen: 3 },
+  { key: 'teen',  name: 'Teen',  scale: 0.9, until: 60 * 36,
+    decay: { hunger: 1.75, happy: 1.1, energy: 0.95 }, foodFill: 1.1, sleepRegen: 2.75 },
   { key: 'adult', name: 'Adult', scale: 1.0, until: Infinity,
     decay: { hunger: 1.5, happy: 1.0, energy: 0.8 }, foodFill: 1.0, sleepRegen: 2.5 }
 ];
@@ -107,11 +109,11 @@ export const POOP_MIN = [20, 40];    // a poop shows up this many minutes after 
 export const MAX_MESS = 6;           // no more poops once there's this much on screen
 // tidy = 100 - these per mess item. Poop costs depend on the poop's size
 // (the life stage it was made at), so a small baby poop costs less.
-export const TIDY_PER_POOP: Record<StageKey, number> = { baby: 20, child: 28, adult: 35 };
+export const TIDY_PER_POOP: Record<StageKey, number> = { baby: 20, child: 28, teen: 32, adult: 35 };
 export const TIDY_PER_SPOILED = 25;
 // Extra happiness lost per minute for each mess item on screen. Poop is
 // yuckier than spoiled food, and bigger poops are worse.
-export const POOP_UNHAPPY_PER_MIN: Record<StageKey, number> = { baby: 0.35, child: 0.5, adult: 0.6 };
+export const POOP_UNHAPPY_PER_MIN: Record<StageKey, number> = { baby: 0.35, child: 0.5, teen: 0.55, adult: 0.6 };
 export const SPOILED_UNHAPPY_PER_MIN = 0.4;
 // The egg shell left behind after hatching: clutter, not as yucky as poop
 export const TIDY_PER_SHELL = 15;

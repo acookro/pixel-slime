@@ -10,6 +10,7 @@ describe('stats over time', () => {
     // stage, age (min), drop per minute: hunger, happy, energy
     ['baby', 0, 3.0, 1.5, 1.6],
     ['child', 120, 2.0, 1.2, 1.1],
+    ['teen', 1000, 1.75, 1.1, 0.95],
     ['adult', 3000, 1.5, 1.0, 0.8]
   ])('%s: drops at its own rates', (stage, age, hunger, happy, energy) => {
     hatchedPet(age);
@@ -40,11 +41,18 @@ describe('growing up', () => {
     hatchedPet(59);
     advance(2);
     expect(state.stage).toBe('child');
+    expect(said()).toBe("It's a Mochi!");   // its kind shows for the first time
+  });
+
+  it('becomes a teen at 12 hours', () => {
+    hatchedPet(12 * 60 - 1);
+    advance(2);
+    expect(state.stage).toBe('teen');
     expect(said()).toBe('Your Mochi grew bigger!');
   });
 
-  it('becomes an adult at 24 hours', () => {
-    hatchedPet(24 * 60 - 1);
+  it('becomes an adult at 36 hours', () => {
+    hatchedPet(36 * 60 - 1);
     advance(2);
     expect(state.stage).toBe('adult');
     expect(said()).toBe('Your Mochi is all grown up!');

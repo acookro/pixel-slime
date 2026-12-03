@@ -2,7 +2,7 @@
 import { TAPS_TO_HATCH } from './config.ts';
 import { COLORS, BACKGROUNDS, mix } from './palette.ts';
 import { state, setState, session, newState, save, stageInfo, minutesSince, applyElapsedTime } from './state.ts';
-import { VARIANTS } from './slimes.ts';
+import { kindName } from './slimes.ts';
 import type { FoodKey } from './food.ts';
 import { tidiness } from './mess.ts';
 import { pet, resetPet, startFeed, startClean } from './pet.ts';
@@ -63,7 +63,7 @@ export function renderUI() {
   }
 
   // The name line; with the Status page open it also shows its age
-  $('info').textContent = COLORS[state.color].name + ' ' + VARIANTS[state.variant].name +
+  $('info').textContent = COLORS[state.color].name + ' ' + kindName(state.variant, state.stage) +
     ' · ' + stageInfo(state.stage).name +
     (session.status ? ' · ' + formatAge(minutesSince(state.bornAt!)) : state.asleep ? ' · Asleep' : '');
 
