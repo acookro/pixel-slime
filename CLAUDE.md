@@ -6,7 +6,7 @@ A small virtual-pet game in the spirit of the classic handhelds: an egg hatches 
 
 - Vite + TypeScript, no framework. The game is a canvas with a `requestAnimationFrame` loop.
 - Do not add React unless asked. It may come later for the DOM UI only (menu, admin panel, gallery), never for the game loop.
-- Deployed to GitHub Pages via GitHub Actions. `vite.config.ts` sets `base: '/pixel-slime/'`.
+- Deployed to GitHub Pages (https://acookro.github.io/pixel-slime/) by GitHub Actions (`.github/workflows/deploy.yml`) on every push to master: typecheck, unit tests, build, publish. `vite.config.ts` sets a relative `base: './'` so the build works from that sub-folder and from the root (`vite preview`, used by the browser tests). The browser tests run locally only (their snapshots are made on Windows).
 - Run with `npm run dev`. ES modules don't load over `file://`, so the game can't be opened by double-clicking.
 
 ## Source of truth
