@@ -45,10 +45,6 @@ export interface Variant {
   extra?: (cx: number, top: number, lean: number, stage: StageKey) => void;
 }
 
-// Baby mouths are shared by all three slimes
-const BABY_MOUTH: Record<Mood, Sprite> = { happy: ['#.#', '.#.'], sad: ['.#.', '#.#'], sleepy: ['#'] };
-// Eating mouths: wide open before a bite, a flat line when it chomps shut
-const BABY_EAT: Record<Mouth, Sprite> = { open: ['###', '###'], shut: ['###'] };
 
 export type VariantKey = 'mochi' | 'drop' | 'bun' | 'bumpy';
 export const VARIANTS: Record<VariantKey, Variant> = {
@@ -208,21 +204,23 @@ export const VARIANTS: Record<VariantKey, Variant> = {
   }
 };
 
-// Every baby: a small round blob with a simple face, the same for all kinds
+// Every baby: a small round blob with big eyes and no mouth (just a pixel
+// when it eats), the same for all kinds
+const NO_MOUTH: Sprite = ['.'];
 const BABY_FACE: FaceSpec = {
   eyes: {
-    happy:  { s: ['o#', '##'], gap: 3 },
-    sad:    { s: ['o#', '##'], gap: 3 },
-    sleepy: { s: ['##'], gap: 3, dy: 1 }
+    happy:  { s: ['.##.', '#o##', '####', '.##.'], gap: 1 },
+    sad:    { s: ['.##.', '####', '#o##', '.##.'], gap: 1 },   // teary: shine low
+    sleepy: { s: ['####'], gap: 1, dy: 2 }
   },
-  blush: { s: ['m'], gap: 5, dy: 2 },
-  mouth: BABY_MOUTH,
-  eat: BABY_EAT,
-  mouthDy: 2
+  blush: { s: ['m'], gap: 4, dy: 3 },
+  mouth: { happy: NO_MOUTH, sad: NO_MOUTH, sleepy: NO_MOUTH },
+  eat: { open: ['#'], shut: NO_MOUTH },
+  mouthDy: 4            // just below the eyes, clear of the bottom outline
 };
 export const BABY: Variant = {
   name: 'Slime',
-  h: 20, half: 11.5, eyeAt: 0.33, shineAt: 0.25,
+  h: 20, half: 11.5, eyeAt: 0.3, shineAt: 0.25,
   // Round on top, a little flatter where it sits
   frac: t => {
     const d = t < 0.55 ? (0.55 - t) / 0.6 : (t - 0.55) / 0.62;
