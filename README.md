@@ -4,7 +4,7 @@ A tiny virtual pet in the spirit of the classic handhelds. Hatch an egg, name wh
 
 **[▶ Play it here](https://acookro.github.io/pixel-slime/)** (works on phones too)
 
-<p align="center"><img src="docs/demo.gif" alt="Hatching an egg, naming the slime Pip, feeding it a candy, checking its status, and Pip growing up into a Drop" width="380"></p>
+<p align="center"><img src="docs/demo.gif" alt="Hatching an egg, naming the slime Pip, feeding it a candy, checking its status, and Pip growing up into a Drop" width="428"></p>
 
 Every baby is the same little blob. Grown up, it could be any of these:
 
