@@ -74,6 +74,7 @@ export function renderUI() {
 
   syncAdminPanel();
   if (state.asleep) showMenu(null);   // passed out with the Feed or Play menu open
+  if (state.sick && !$('play-menu').classList.contains('hidden')) showMenu(null);   // got sick with Play open
   updateButtons();
 
   if (Date.now() < session.announce.until) {
@@ -83,6 +84,10 @@ export function renderUI() {
   if (state.asleep) {
     $('mood').textContent = state.asleep.passedOut ? 'Zzz... (out cold)'
                           : state.asleep.hungry ? 'Zzz... (tummy rumbling)' : 'Zzz...';
+    return;
+  }
+  if (state.sick) {
+    $('mood').textContent = state.sick.severe ? 'I feel really sick...' : "I don't feel well...";
     return;
   }
   const worst = Object.entries({ hunger: state.hunger, happy: state.happy, energy: state.energy, tidy: tidiness() })
@@ -103,7 +108,7 @@ function showMenu(menu: 'food-menu' | 'play-menu' | null) {
 }
 
 // The action buttons are all disabled while the pet is busy. While it's
-// asleep it won't eat or play, and Sleep becomes Wake up.
+// asleep it won't eat or play, and Sleep becomes Wake up. Sick, it won't play.
 let busy = false;
 export function setBusy(on: boolean) {
   busy = on;
@@ -111,10 +116,12 @@ export function setBusy(on: boolean) {
 }
 function updateButtons() {
   const asleep = state.phase === 'pet' && state.asleep !== null;
+  const sick = state.phase === 'pet' && state.sick !== null;
   document.querySelectorAll<HTMLButtonElement>('#actions button, #food-menu button, #play-menu button').forEach(b => {
     const noWhileAsleep = b.id === 'feed' || b.id === 'play' || b.closest('#food-menu, #play-menu') !== null;
+    const noWhileSick = b.id === 'play' || b.closest('#play-menu') !== null;
     // Status only shows a page, so it works even while the pet is busy
-    b.disabled = (busy && b.id !== 'status') || (asleep && noWhileAsleep);
+    b.disabled = (busy && b.id !== 'status') || (asleep && noWhileAsleep) || (sick && noWhileSick);
   });
   setButton($('sleep'), asleep ? 'wake' : 'sleep', asleep ? 'Wake up' : 'Sleep');
   setButton($('status'), session.status ? 'back' : 'status', session.status ? 'Back' : 'Status');

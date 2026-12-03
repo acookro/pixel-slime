@@ -37,7 +37,7 @@ function animate(time: number) {
     drawShells();
     drawPet(growingStage(time));
     drawMesses(time);
-    drawFood(pet.action);
+    drawFood(pet.action, time);
     drawGame(time);
     // Asleep: the screen dims, but the Z's (and hearts) stay bright
     updateDim(dt);

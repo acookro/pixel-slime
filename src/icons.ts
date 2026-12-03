@@ -23,7 +23,8 @@ const icons = (): Record<string, Icon> => ICONS ??= {
   clean:  { s: ['...#...', '..#o#..', '.#ooo#.', '#ooooo#', '.#ooo#.', '..#o#..', '...#...'] },                // sparkle
   // Feed and Play menus
   berry:  { s: FOODS.berry.frames[0], pal: FOODS.berry.pal },
-  cookie: { s: FOODS.cookie.frames[0], pal: FOODS.cookie.pal },
+  candy:  { s: FOODS.candy.wrapped!, pal: FOODS.candy.pal },
+  medicine: { s: FOODS.medicine.frames[0], pal: FOODS.medicine.pal },
   hop:    { s: BALL_FRAMES[0], pal: BALL_PAL },
   catch:  { s: STAR_FRAMES[0], pal: STAR_PAL },
   back:   { s: ['..#....', '.##....', '#######', '.##....', '..#....'] },

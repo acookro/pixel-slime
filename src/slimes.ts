@@ -21,6 +21,7 @@ export interface FaceSpec {
   eyeAt?: number;                // overrides the variant's eyeAt (a small baby face can sit higher)
   brows?: Partial<Record<Mood, BrowSpec>>;
   blink?: EyeSpec;               // closed eyes, for blinking
+  sickMouth?: Sprite;            // its mouth while sick (a wavy one if not set)
 }
 
 // A round bump on top of a body. x: its centre, from the body's centre, as
@@ -266,6 +267,7 @@ const BABY_FACE: FaceSpec = {
   blush: { s: ['m'], gap: 4, dy: 3 },
   mouth: { happy: NO_MOUTH, sad: NO_MOUTH, sleepy: NO_MOUTH },
   eat: { open: ['#'], shut: NO_MOUTH },
+  sickMouth: NO_MOUTH,
   mouthDy: 4            // just below the eyes, clear of the bottom outline
 };
 export const BABY: Variant = {

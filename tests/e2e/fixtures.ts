@@ -60,8 +60,9 @@ export class Game {
     for (let i = 0; i < 5; i++) { await this.page.click('#screen'); await this.frames(5); }
     await this.frames(150);
     // Grown up by jumping the clock; then wait out the celebration (flicker,
-    // flash and happy hop, about 2.5 s)
-    if (AGE[stage]) { await this.jump(AGE[stage]); await this.frames(200); }
+    // flash and happy hop, about 2.5 s). The egg shell is cleaned up first:
+    // hours next to it would make it sick.
+    if (AGE[stage]) { await this.cleanUp(); await this.jump(AGE[stage]); await this.frames(200); }
   }
 
   // Cleans up (e.g. the egg shell left from hatching) and waits for the

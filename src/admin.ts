@@ -5,8 +5,9 @@ import { C, COLORS, type ColorKey } from './palette.ts';
 import { ctx, setCtx, sprite } from './draw.ts';
 import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTime, type State, type StatKey } from './state.ts';
 import { VARIANTS, shapeOf, type VariantKey } from './slimes.ts';
-import { FOODS, isSpoiled, type FoodKey } from './food.ts';
+import { FOODS, isSpoiled, type FoodKey, FLAVOURS, foodPal, drawFood, type Flavour } from './food.ts';
 import { freeSpot, drawMesses, drawShells } from './mess.ts';
+import { getSick, SKULL } from './sick.ts';
 import { pet, drawPet, SQUAT, poopDistance, type Pet } from './pet.ts';
 import { drawEgg, drawHatching } from './egg.ts';
 import { HEART, HEART_PAL, SPARKLE, Z } from './particles.ts';
@@ -76,6 +77,19 @@ function initPanel() {
     save();
     renderUI();
   };
+  // Sickness: make it sick now (as if from mess), or cure it
+  $('admin-sick').onclick = () => {
+    if (state.phase !== 'pet') return;
+    getSick(Date.now(), 'mess');
+    save();
+    renderUI();
+  };
+  $('admin-cure').onclick = () => {
+    state.sick = null;
+    state.germs = 0;
+    save();
+    renderUI();
+  };
   // Age: jump to the start of a stage, or to 5 seconds before the next one
   document.querySelectorAll<HTMLButtonElement>('[data-age]').forEach(b => {
     const i = STAGES.findIndex(s => s.key === b.dataset.age);
@@ -104,7 +118,7 @@ interface SceneOverrides { state?: Partial<State>; pet?: Partial<Pet> }
 function withScene(target: HTMLCanvasElement, overrides: SceneOverrides, draw: () => void) {
   const saved = { ctx, state, pet: { ...pet } };
   setCtx(target.getContext('2d')!);
-  setState({ ...state, leftovers: [], poops: [], shells: [], spots: ['rose', 'teal', 'lime'], ...overrides.state });
+  setState({ ...state, leftovers: [], poops: [], shells: [], spots: ['rose', 'teal', 'lime'], sick: null, germs: 0, ...overrides.state });
   Object.assign(pet, { x: 32, sx: 1, sy: 1, lean: 0, y: 0, mood: null, mouth: null, action: null, blinking: false }, overrides.pet);
   ctx.clearRect(0, 0, GRID, GRID);
   try { draw(); } finally {
@@ -244,6 +258,23 @@ function buildGallery() {
     }
   }
 
+  // Sick: the skull, and every slime at every age sick (drab, green
+  // cheeks, a wavy mouth and the skull), plus very sick and asleep
+  row = addSection('Sick');
+  addTile(row, 'skull', {}, () => sprite(SKULL, 29, 29, { o: '#e6efc4' }));
+  const sickness = { since: 0, severe: false, doses: 0, cause: 'mess' as const };
+  for (const [vk, stage, label] of slimeStages) {
+    addTile(row, label + ' · sick', { state: { variant: vk, color, stage, sick: sickness }, pet: { mood: null } },
+      () => drawPet(stage));
+  }
+  addTile(row, 'adult · very sick', { state: { variant: 'drop', color, stage: 'adult', sick: { ...sickness, severe: true } } },
+    () => drawPet('adult'));
+  addTile(row, 'adult · sick, eating', { state: { variant: 'mochi', color, stage: 'adult', sick: sickness }, pet: { mouth: 'open' } },
+    () => drawPet('adult'));
+  addTile(row, 'adult · sick, asleep',
+    { state: { variant: 'bun', color, stage: 'adult', sick: sickness }, pet: { mood: 'sleepy', blinking: true, sx: SLEEP_SHAPE.sx, sy: SLEEP_SHAPE.sy } },
+    () => { drawPet('adult'); drawDim(1); });
+
   // The Status page: the hearts, and the page at a few levels
   row = addSection('Status');
   for (const kind of ['full', 'half', 'empty'] as const)
@@ -253,6 +284,8 @@ function buildGallery() {
     drawText(letters.slice(0, 6), 8, 22);
     drawText(letters.slice(6), 8, 32);
   });
+  addTile(row, 'status · sick',
+    { state: { hunger: 70, happy: 20, energy: 60, sick: { since: 0, severe: false, doses: 0, cause: 'mess' } } }, () => drawStatus());
   for (const [label, hunger, happy, energy, poops] of [
     ['all full', 100, 100, 100, 0], ['mixed', 63, 30, 85, 1], ['needs care', 10, 45, 20, 2]
   ] as const) {
@@ -300,6 +333,13 @@ function buildGallery() {
     addTile(row, fk + ' · spoiled', { state: { color, leftovers: [{ food: fk, x: 32, at: old }] } },
       () => drawMesses(performance.now()));
   }
+  // The candy: wrapped (as it falls) in each flavour, and its wrapper popping off
+  for (const fl of Object.keys(FLAVOURS) as Flavour[]) {
+    addTile(row, 'candy · wrapped · ' + fl, {}, () => sprite(FOODS.candy.wrapped!, 28, GROUND - 9, foodPal('candy', fl)));
+    addTile(row, 'candy · ' + fl, {}, () => sprite(FOODS.candy.frames[0], 30, GROUND - 5, foodPal('candy', fl)));
+  }
+  addTile(row, 'candy · unwrapping', {}, () => drawFood({ kind: 'feed', stage: 'drop', t0: 0, food: 'candy', fx: 32, fy: 0, vy: 0,
+    bounced: true, bites: 0, side: 1, refuse: false, flavour: 'lemon', unwrapAt: 1000 }, 1150));
   addTile(row, 'heart', {}, () => sprite(HEART, 30, 30, HEART_PAL));
   addTile(row, 'sparkle', {}, () => sprite(SPARKLE, 31, 31));
 
@@ -311,7 +351,7 @@ function buildGallery() {
     ['1 poop', [{ x: 10 }], []],
     ['fresh leftover', [], [{ food: 'berry', x: 54, at: Date.now() }]],
     ['2 poops', [{ x: 9 }, { x: 55 }], []],
-    ['poop + spoiled', [{ x: 9 }], [{ food: 'cookie', x: 55, at: old }]],
+    ['poop + spoiled', [{ x: 9 }], [{ food: 'candy', x: 55, at: old }]],
     ['filthy', [{ x: 8 }, { x: 56 }, { x: 44 }], [{ food: 'berry', x: 16, at: old }]]
   ];
   for (const [label, poops, leftovers] of scenes) {

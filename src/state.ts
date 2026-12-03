@@ -1,18 +1,19 @@
 import {
-  params, SPEED, STAGES, SLEEP,
+  params, SPEED, STAGES, SLEEP, SICK,
   type StageKey, type StatKey
 } from './config.ts';
 import { COLORS, type ColorKey } from './palette.ts';
 import { VARIANTS, type Mood, type VariantKey } from './slimes.ts';
-import type { FoodKey } from './food.ts';
+import type { FoodKey, Flavour } from './food.ts';
 import { messUnhappiness, tidiness } from './mess.ts';
 import { pet } from './pet.ts';
+import { germRate, getSick, type Sickness } from './sick.ts';
 import { clamp, pickKey, isKey } from './util.ts';
 
 const KEY = 'pixel-slime-v5';
 
 export type { StatKey };
-export interface Leftover { food: FoodKey; x: number; at: number }
+export interface Leftover { food: FoodKey; x: number; at: number; flavour?: Flavour }
 export interface Poop { x: number; at: number; size: StageKey }
 export interface Shell { x: number; at: number }
 
@@ -28,6 +29,9 @@ export interface State {
   leftovers: Leftover[];
   poops: Poop[];
   shells: Shell[];        // the bottom of the egg, left behind until it's cleaned up
+  germs: number;          // 0-100: builds up from mess; at 100 it gets sick
+  sick: Sickness | null;  // see sick.ts
+  treats: number[];       // when it ate each recent treat (too many: a tummy ache)
   digest: number[];       // times when each meal turns into a poop
   hunger: number;
   happy: number;
@@ -72,7 +76,7 @@ export function newState(): State {
     spots: randomSpots(),
     name: null,
     stage: 'baby', bornAt: null,
-    leftovers: [], poops: [], shells: [], digest: [],
+    leftovers: [], poops: [], shells: [], digest: [], germs: 0, sick: null, treats: [],
     hunger: 100, happy: 100, energy: 100,
     asleep: null,
     lastSeen: Date.now()
@@ -104,6 +108,11 @@ export function initState() {
   state.poops = state.poops || [];
   for (const p of state.poops) p.size = p.size || 'adult';   // saved before poops had sizes
   state.shells = state.shells || [];
+  state.germs = state.germs || 0;
+  state.sick = state.sick || null;
+  state.treats = state.treats || [];
+  // The cookie became a candy
+  for (const l of state.leftovers as { food: string }[]) if (l.food === 'cookie') l.food = 'candy';
   state.name = state.name ?? null;
   state.spots = state.spots || randomSpots();
   state.digest = state.digest || [];
@@ -128,8 +137,9 @@ export function applyElapsedTime() {
   if (state.phase === 'pet') {
     let minutes = (now - state.lastSeen) * SPEED / 60000;
     let age = ageAt(state.lastSeen);
-    // Living in a mess makes it unhappy faster, asleep or not
+    // Living in a mess makes it unhappy faster, asleep or not, and builds up germs
     const messDrain = messUnhappiness();
+    const germs = germRate();
     // It never passes out in the middle of something (eating, playing...):
     // it finishes first, and passes out on the next tick
     const canPassOut = pet.action === null;
@@ -137,16 +147,26 @@ export function applyElapsedTime() {
     while (minutes > 0) {
       if (state.asleep && state.energy >= 100) { wakeUp(); continue; }
       if (!state.asleep && state.energy <= 0 && canPassOut) { passOut(now - minutes * 60000 / SPEED); continue; }
+      // Sickness: germs reaching 100, and getting worse when left untreated
+      const at = now - minutes * 60000 / SPEED;
+      if (!state.sick && state.germs >= 100) { getSick(at, 'mess'); continue; }
+      const sickFor = state.sick ? (at - state.sick.since) * SPEED / 60000 : 0;
+      if (state.sick && !state.sick.severe && sickFor >= SICK.severeAfterMin) { state.sick.severe = true; continue; }
 
       const stage = STAGES.find(s => age < s.until)!;
       let dt = Math.min(minutes, stage.until - age);
       if (state.asleep) dt = Math.min(dt, (100 - state.energy) / stage.sleepRegen);
       else if (canPassOut) dt = Math.min(dt, state.energy / stage.decay.energy);
+      if (!state.sick && germs > 0) dt = Math.min(dt, (100 - state.germs) / germs);
+      if (state.sick && !state.sick.severe) dt = Math.min(dt, SICK.severeAfterMin - sickFor);
       dt = Math.max(dt, 1e-9);   // always make progress
 
       const drain = state.asleep ? SLEEP.drainFactor : 1;
       state.hunger = clamp(state.hunger - stage.decay.hunger * drain * dt);
-      state.happy = clamp(state.happy - (stage.decay.happy * drain + messDrain) * dt);
+      const sickDrain = !state.sick ? 0 : state.sick.severe ? SICK.severeHappyPerMin : SICK.happyPerMin;
+      state.happy = clamp(state.happy - (stage.decay.happy * drain + messDrain + sickDrain) * dt);
+      if (!state.sick) state.germs = clamp(state.germs + germs * dt);
+      if (state.germs > 99.9999) state.germs = 100;
       state.energy = clamp(state.energy + (state.asleep ? stage.sleepRegen : -stage.decay.energy) * dt);
       if (state.energy > 99.9999) state.energy = 100;
       if (state.energy < 0.0001) state.energy = 0;
@@ -206,6 +226,7 @@ export function wakeUp(early = false) {
 }
 
 export function currentMood(): Mood {
+  if (state.sick) return 'sad';
   if (state.energy < 30) return 'sleepy';
   if (tidiness() < 50) return 'sad';
   if (state.happy >= 50 && state.hunger >= 30) return 'happy';

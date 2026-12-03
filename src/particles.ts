@@ -1,7 +1,6 @@
 // Crumbs, hearts and sparkles.
 import { GROUND } from './config.ts';
 import { px, sprite } from './draw.ts';
-import { FOODS, type FoodKey } from './food.ts';
 
 export const HEART = ['.#.#.', '#####', '.###.', '..#..'];
 export const HEART_PAL = { '#': '#a8506c' };
@@ -22,8 +21,8 @@ let particles: Particle[] = [];
 
 export function clearParticles() { particles = []; }
 
-export function spawnCrumbs(food: FoodKey, x: number) {
-  spawnBits(Object.values(FOODS[food].pal), x);
+export function spawnCrumbs(colours: string[], x: number) {
+  spawnBits(colours, x);
 }
 
 // A few pixels that pop up and fall back down to the ground

@@ -1,6 +1,6 @@
 import { test, expect, STAGES, type Game } from './fixtures.ts';
 
-const feed = async (game: Game, food: 'berry' | 'cookie') => {
+const feed = async (game: Game, food: 'berry' | 'candy' | 'medicine') => {
   await game.press('feed');
   await game.page.click(`[data-food="${food}"]`);
 };
@@ -36,14 +36,15 @@ test.describe('food fills more for younger slimes', () => {
     });
   }
 
-  test('adult: a cookie fills less but cheers more (+12 / +12)', async ({ game }) => {
+  test('adult: a candy barely fills but cheers a lot (+5 / +15)', async ({ game }) => {
     await game.hatch('mochi', 'moss', 'adult');
     await game.setStats({ hunger: 0, happy: 50, energy: 100 });
-    await feed(game, 'cookie');
-    const s = await game.until(s => s.hunger > 5, 'it eats the cookie');
-    expect(s.hunger).toBeGreaterThan(11.5);
-    expect(s.hunger).toBeLessThanOrEqual(12);
-    expect(s.happy - 50).toBeGreaterThan(11.5);
+    await feed(game, 'candy');
+    const s = await game.until(s => s.hunger > 2, 'it eats the candy');
+    expect(s.hunger).toBeGreaterThan(4.5);
+    expect(s.hunger).toBeLessThanOrEqual(5);
+    expect(s.happy - 50).toBeGreaterThan(14.5);
+    expect(s.treats).toHaveLength(1);
   });
 });
 

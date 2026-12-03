@@ -171,8 +171,10 @@ export function groundShadow(x: number, w: number) {
 // mouthMode: null for the normal mood mouth, or 'open' / 'shut' while eating
 // blinking: show the face's closed eyes instead (if it has them, and the
 // eyes aren't closed already). Also used for sleeping eyes.
+// sick: green cheeks and a queasy mouth instead of the mood's
 export function drawFace(spec: FaceSpec, gapScale: number, cx: number, eyeY: number,
-                         mood: Mood, mouthMode: Mouth | null = null, blinking = false) {
+                         mood: Mood, mouthMode: Mouth | null = null, blinking = false,
+                         sick?: { blush: string; mouth: Sprite }) {
   const open = spec.eyes[mood];
   const eye = blinking && spec.blink && !open.noBlink ? spec.blink : open;
   const ew = eye.s[0].length;
@@ -193,9 +195,10 @@ export function drawFace(spec: FaceSpec, gapScale: number, cx: number, eyeY: num
   const b = spec.blush;
   const bw = b.s[0].length;
   const bg = Math.round(b.gap * gapScale);
-  sprite(b.s, cx - bg - bw + 1, eyeY + b.dy);
-  sprite(b.s, cx + bg, eyeY + b.dy);
+  const blushPal: Record<string, string> = sick ? { m: sick.blush } : {};
+  sprite(b.s, cx - bg - bw + 1, eyeY + b.dy, blushPal);
+  sprite(b.s, cx + bg, eyeY + b.dy, blushPal);
 
-  const m = mouthMode ? spec.eat[mouthMode] : spec.mouth[mood];
+  const m = mouthMode ? spec.eat[mouthMode] : sick && mood === 'sad' ? sick.mouth : spec.mouth[mood];
   sprite(m, cx - Math.floor(m[0].length / 2), eyeY + spec.mouthDy);
 }

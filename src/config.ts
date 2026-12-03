@@ -119,3 +119,23 @@ export const SPOILED_UNHAPPY_PER_MIN = 0.4;
 // The egg shell left behind after hatching: clutter, not as yucky as poop
 export const TIDY_PER_SHELL = 15;
 export const SHELL_UNHAPPY_PER_MIN = 0.2;
+
+// ---- Sickness ----------------------------------------------------------------
+// Germs build up (per minute) from the mess on screen and fade when it's
+// clean; at 100 it gets sick. Two adult poops: sick in about an hour.
+// Eating the treatLimit-th candy within treatWindowMin gives it a tummy ache.
+// Sick, it loses happiness faster and won't play; left untreated for
+// severeAfterMin it gets very sick and needs severeDoses of medicine.
+export const SICK = {
+  germsPerPoop: { baby: 0.4, child: 0.55, teen: 0.65, adult: 0.8 } as Record<StageKey, number>,
+  germsPerSpoiled: 0.6,
+  germsPerShell: 0.25,
+  germFade: 1.5,
+  treatLimit: 4,
+  treatWindowMin: 60,
+  happyPerMin: 1,          // extra happiness lost per minute while sick
+  severeHappyPerMin: 2,    // ...and while very sick
+  severeAfterMin: 120,
+  severeDoses: 2,
+  walkSpeed: 0.5           // walks this much slower (and wanders less)
+};

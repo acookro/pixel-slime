@@ -6,6 +6,8 @@ import { drawText } from './font.ts';
 import { state, session } from './state.ts';
 import { tidiness } from './mess.ts';
 import { renderUI } from './ui.ts';
+import { SKULL } from './sick.ts';
+import { C } from './palette.ts';
 
 export const HEART_PAL = { r: '#a8506c' };
 // The big heart (7 x 6), used for the Status button's icon
@@ -36,6 +38,11 @@ export const rowY = (i: number) => 6 + i * 14;
 export const heartX = (k: number) => 64 - 3 - (HEART_COUNT * 6 - 1) + k * 6;
 
 export function drawStatus() {
+  // Sick: a skull and SICK along the bottom
+  if (state.sick) {
+    sprite(SKULL, 20, 56, { o: C.egg });
+    drawText('SICK', 30, 57);
+  }
   STATUS_ROWS.forEach(([name, level], i) => {
     const y = rowY(i);
     drawText(name, 3, y);
