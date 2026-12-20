@@ -58,6 +58,7 @@ src/
 
 - The page is a handheld toy: a rounded shell (a light tint of the chosen screen colour) around a dark bezel with the screen, a "PIXEL SLIME" label and a menu icon button, a speech bubble pointing up at the screen (its name · stage, and the mood / message line), and chunky pixel buttons with icons below it. The admin panel is plain, outside the shell. Menu → Reset game (with a confirmation) erases the slime and starts over from an egg.
 - The screen colour sets the theme through CSS variables (`--page`, `--screen`, `--shell`, `--ink` in `style.css`, set in `applyBackground` in `ui.ts`).
+- On phones the toy behaves like a toy, not a web page: tapping or holding it never selects text, flashes a highlight, opens a long-press menu, or scrolls or zooms the page (`.device` and `#screen` in `style.css`; the name box can still be typed in).
 - The screen stays a whole multiple of the 64-pixel art: 320 px (5x), or 256 px (4x) on phones narrower than 380 px.
 - Button icons are 9 x 9 pixel sprites in `icons.ts` (reusing game art where it fits), shown at 4x; they are in the asset gallery's Icons section.
 

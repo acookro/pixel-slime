@@ -93,6 +93,8 @@ canvas.onpointermove = e => {
   canvas.style.cursor = canPet() && onSlime(...gridAt(e)) ? 'pointer' : '';
 };
 canvas.onpointerup = canvas.onpointercancel = () => { playRelease(); };
+// Holding the screen (in Catch) is a long press: no menu for it
+canvas.oncontextmenu = e => e.preventDefault();
 // Keys: Space / Up hop, Left / Right (or A / D) slide. Used keys don't
 // scroll the page or press a focused button.
 // (not while typing its name)
