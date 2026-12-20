@@ -18,11 +18,10 @@ export interface Poop { x: number; at: number; size: StageKey }
 export interface Shell { x: number; at: number }
 // Set while it's asleep. wakeAt: when it wakes up in the morning, or null
 // for a nap (it wakes when it's rested). passedOut: it collapsed from
-// exhaustion. hungry: it went to bed hungry. dark: the light is off.
-// lightOnMin: how long the light was on while it slept the night.
+// exhaustion. hungry: it went to bed hungry.
 export interface Asleep {
   since: number; wakeAt: number | null; passedOut: boolean;
-  hungry?: boolean; dark?: boolean; lightOnMin?: number;
+  hungry?: boolean;
 }
 
 export interface State {
@@ -47,6 +46,7 @@ export interface State {
   happy: number;
   energy: number;
   asleep: Asleep | null;
+  dark: boolean;          // the room's light is off (the player's choice, any time)
   // When it next goes to bed for the night (null: a baby, which only naps)
   bedtimeAt: number | null;
   lastSeen: number;
@@ -89,7 +89,7 @@ export function newState(): State {
     stage: 'baby', bornAt: null,
     leftovers: [], poops: [], shells: [], digest: [], digestion: 0, germs: 0, sick: null, treats: [], pets: [],
     hunger: 100, happy: 100, energy: 100,
-    asleep: null, bedtimeAt: null,
+    asleep: null, dark: false, bedtimeAt: null,
     lastSeen: Date.now()
   };
 }
@@ -131,6 +131,7 @@ export function initState() {
   state.digestion = state.digestion || 0;
   state.asleep = state.asleep || null;
   if (state.asleep) state.asleep.wakeAt ??= null;   // saved before bedtimes: a nap
+  state.dark = state.dark ?? false;
   if (state.bedtimeAt === undefined) state.bedtimeAt = state.phase === 'pet' ? scheduleBedtime(Date.now(), state.stage) : null;
 }
 
@@ -208,10 +209,6 @@ export function applyElapsedTime() {
       state.hunger = clamp(state.hunger - stage.decay.hunger * drain * dt);
       const sickDrain = !state.sick ? 0 : state.sick.severe ? SICK.severeHappyPerMin : SICK.happyPerMin;
       state.happy = clamp(state.happy - ((stage.decay.happy + messDrain) * drain + sickDrain) * dt);
-      // Sleeping the night with the light on
-      if (state.asleep && state.asleep.wakeAt !== null && !state.asleep.dark) {
-        state.asleep.lightOnMin = (state.asleep.lightOnMin ?? 0) + dt;
-      }
       if (!state.sick) state.germs = clamp(state.germs + germs * dt);
       if (state.germs > 99.9999) state.germs = 100;
       state.energy = clamp(state.energy + (state.asleep ? stage.sleepRegen : -stage.decay.energy) * dt);
@@ -270,7 +267,7 @@ export function scheduleBedtime(t: number, stage: StageKey) {
 // night: going to bed for the night (wakes in the morning). nap: tired
 // out (wakes when it's rested). passout: collapsed with no energy left.
 export function fallAsleep(at: number, kind: 'night' | 'nap' | 'passout', stage = state.stage) {
-  state.asleep = { since: at, wakeAt: null, passedOut: kind === 'passout', dark: false, lightOnMin: 0 };
+  state.asleep = { since: at, wakeAt: null, passedOut: kind === 'passout' };
   if (kind === 'night') sleepTheNight(at, stage);
   say(kind === 'passout' ? 'It passed out from exhaustion!' : kind === 'night' ? 'Time for bed. Good night!' : 'Time for a nap...', 3000);
 }
@@ -284,30 +281,32 @@ function sleepTheNight(at: number, stage: StageKey) {
 }
 
 // Wakes it up, at the time it happened. early: the admin tools woke it up
-// (then it stays up tonight, without a penalty). Returns true if it woke
-// up grumpy.
+// (then it stays up tonight, without a penalty or bonus). A night in the
+// dark makes it a little happier, and the light comes back on in the
+// morning. Returns true if it woke up grumpy.
 export function wakeUp(at = Date.now(), early = false, stage = state.stage) {
   const a = state.asleep;
   if (!a) return false;
   const night = a.wakeAt !== null;
   const passedOut = a.passedOut;
   const hungry = !early && night && (a.hungry ?? false);
-  const lightOn = !early && night && (a.lightOnMin ?? 0) > SLEEP.lightGraceMin;
+  const dark = !early && night && state.dark;
+  if (night) state.dark = false;
   // The penalties add up (passing out hungry is the worst night there is)
   state.happy = clamp(state.happy
     + (passedOut ? SLEEP.passOutHappy : 0)
     + (hungry ? SLEEP.hungryHappy : 0)
-    + (lightOn ? SLEEP.lightHappy : 0));
+    + (dark ? SLEEP.darkHappy : 0));
   state.asleep = null;
   // The next bedtime: this evening (after a night), or tomorrow's if it
   // was woken up in the night
   const n = stageInfo(stage).night;
   if (night || early) state.bedtimeAt = n ? (early ? nextHour(at + 1, n[0]) : scheduleBedtime(at, stage)) : null;
-  const grumpy = passedOut || hungry || lightOn;
+  const grumpy = passedOut || hungry;
   session.wokeGrumpy = grumpy;
   say(passedOut ? 'Ugh... I passed out. I feel awful.'
-    : lightOn ? 'The light kept me up all night...'
     : hungry ? 'My tummy rumbled all night...'
+    : dark ? 'Good morning! I slept so well.'
     : night ? 'Good morning!' : 'What a nice nap!', grumpy ? 4000 : 2500);
   return grumpy;
 }

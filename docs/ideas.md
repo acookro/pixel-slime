@@ -39,6 +39,7 @@ to aim for. Virtual pets stay interesting because care has visible consequences,
   - Day and night that follow the real clock (it gets sleepy at night, the sky changes) and seasons (snow, a tiny hat in December).
   - Random visitors: a ladybug it chases, a bird, a gift on the doorstep.
   - Fake attention calls you can choose to ignore (the classic "discipline" mechanic).
+  - Attention calls in general: the Tamagotchi beeps and lights an icon when it needs something (hungry, poop, asleep with the light on), and a call ignored for a while is a care mistake. Ours could use a browser notification. Would tie into care shaping its form.
 - **A purpose for the mini-games.** Coins to spend on foods, toys, hats and room decorations. High scores. Each kind is best at one game.
 - **A gentle ending and a legacy.** (The 1996 Tamagotchi died: a ghost and a gravestone in Japan, an angel in early US versions. Kids were upset, schools banned it. Later versions had it go back to its home planet instead.) After many days the adult "goes off on an adventure". It leaves a keepsake and an egg
   (or its split-off child). A hall of fame records it with its care score.

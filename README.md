@@ -14,7 +14,7 @@ Every baby is the same little blob. Grown up, it could be any of these:
 
 - **Feed:** berries fill it up; candy cheers it up (in moderation).
 - **Play:** two mini-games, *Hop over* (tap to jump the beach balls) and *Catch* (hold left or right to catch stars and dodge pebbles).
-- **Sleep:** it goes to bed by itself in the evening and wakes up at 8 in the morning (and naps if playing wears it out). Turn the **Light** off once it's asleep, or it sleeps badly.
+- **Sleep:** it goes to bed by itself in the evening and wakes up at 8 in the morning (and naps if playing wears it out). Turn the **Light** off when you go to bed, and it sleeps better.
 - **Clean:** poop, spoiled food and the old egg shell make it unhappy, and a messy room makes it sick.
 - **Pet it:** tap the slime and it squishes happily. Not too much, though.
 - **Status:** check its hunger, happiness, energy and tidiness on the screen.

@@ -89,7 +89,7 @@ export function renderUI() {
     const a = state.asleep;
     $('mood').textContent = a.passedOut ? 'Zzz... (out cold)'
                           : a.wakeAt === null ? 'Zzz... (napping)'
-                          : !a.dark ? 'Zzz... (the light is on)'
+                          : !state.dark ? 'Zzz... (the light is on)'
                           : a.hungry ? 'Zzz... (tummy rumbling)' : 'Zzz...';
     return;
   }
@@ -119,8 +119,7 @@ function showMenu(menu: 'food-menu' | 'play-menu' | null) {
 }
 
 // The action buttons are all disabled while the pet is busy. While it's
-// asleep it won't eat or play, and the Light switch works (only then).
-// Sick, it won't play.
+// asleep it won't eat or play. Sick, it won't play.
 let busy = false;
 export function setBusy(on: boolean) {
   busy = on;
@@ -132,12 +131,11 @@ function updateButtons() {
   document.querySelectorAll<HTMLButtonElement>('#actions button, #food-menu button, #play-menu button').forEach(b => {
     const noWhileAsleep = b.id === 'feed' || b.id === 'play' || b.closest('#food-menu, #play-menu') !== null;
     const noWhileSick = b.id === 'play' || b.closest('#play-menu') !== null;
-    // Status only shows a page, so it works even while the pet is busy;
-    // the light can be switched while it sleeps (even mid-clean)
-    b.disabled = b.id === 'light' ? !asleep
+    // Status and the light work even while the pet is busy
+    b.disabled = b.id === 'light' ? false
                : (busy && b.id !== 'status') || (asleep && noWhileAsleep) || (sick && noWhileSick);
   });
-  const dark = asleep && state.asleep!.dark;
+  const dark = state.phase === 'pet' && state.dark;
   // (the bulb shows whether the light is on: lit, or grey when it's off)
   setButton($('light'), dark ? 'light-off' : 'light', 'Light');
   setButton($('status'), session.status ? 'back' : 'status', session.status ? 'Back' : 'Status');

@@ -64,7 +64,6 @@ describe('the night', () => {
   it('sleeps until 8 am, refilling energy; hunger and boredom drain slowly', () => {
     childBeforeBed();
     advance(1);
-    state.asleep!.dark = true;
     advance(12 * HOUR - 1);
     expect(state.asleep).not.toBeNull();
     advance(1);
@@ -87,30 +86,23 @@ describe('the night', () => {
     expect(state.energy).toBeCloseTo(100 - 0.07 * HOUR);
   });
 
-  it('with the light left on, it wakes up grumpy (-15)', () => {
+  it('a night in the dark makes it happier (+5)', () => {
     childBeforeBed({ happy: 80 });
     advance(1);
+    state.dark = true;   // turned off at any point in the night
     advance(12 * HOUR);
-    expect(said()).toBe('The light kept me up all night...');
-    expect(state.happy).toBeCloseTo(80 - 0.4 - 0.4 * 0.15 * 12 * HOUR - 15);
-  });
-
-  it('the light can stay on for 15 minutes', () => {
-    childBeforeBed();
-    advance(1);
-    advance(15);
-    state.asleep!.dark = true;
-    advance(12 * HOUR);
-    expect(said()).toBe('Good morning!');
+    expect(said()).toBe('Good morning! I slept so well.');
+    expect(state.happy).toBeCloseTo(80 - 0.4 - 0.4 * 0.15 * 12 * HOUR + 5);
   });
 
   it('going to bed hungry costs happiness when it wakes up', () => {
     childBeforeBed({ hunger: 40, happy: 80 });
     advance(1);
-    state.asleep!.dark = true;
+    state.dark = true;
     advance(12 * HOUR);
     expect(said()).toBe('My tummy rumbled all night...');
-    expect(state.happy).toBeCloseTo(80 - 0.4 - 0.4 * 0.15 * 12 * HOUR - 15);
+    // -15 for going to bed hungry, +5 for the dark
+    expect(state.happy).toBeCloseTo(80 - 0.4 - 0.4 * 0.15 * 12 * HOUR - 15 + 5);
   });
 
   it('woken up in the night (admin), it stays up until tomorrow evening', () => {
@@ -121,6 +113,31 @@ describe('the night', () => {
     expect(state.bedtimeAt).toBe(dayTime(20 + 24));
     advance(60);
     expect(state.asleep).toBeNull();
+  });
+});
+
+describe('the light', () => {
+  it('switched off early, it stays up until its bedtime, then sleeps in the dark', () => {
+    hatchedPet(CHILD, { happy: 80 }, dayTime(18));   // bedtime 8 pm
+    state.dark = true;
+    advance(2 * HOUR - 1);
+    expect(state.asleep).toBeNull();
+    state.hunger = 100;   // fed before bed
+    advance(1);
+    expect(state.asleep?.wakeAt).toBe(dayTime(8 + 24));
+    advance(12 * HOUR);
+    expect(said()).toBe('Good morning! I slept so well.');
+    // and the light comes back on in the morning
+    expect(state.dark).toBe(false);
+  });
+
+  it('a nap does not count as a night in the dark', () => {
+    hatchedPet(CHILD, { energy: 21, happy: 80 });
+    state.dark = true;
+    advance(20);   // naps at 20
+    advance(60);   // rested
+    expect(said()).toBe('What a nice nap!');
+    expect(state.dark).toBe(true);
   });
 });
 

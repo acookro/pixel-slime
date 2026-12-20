@@ -100,8 +100,7 @@ export const SLEEP = {
   sleepyBeforeMin: 30,   // looks sleepy this long before bedtime
   hungryBelow: 50,       // went to bed this hungry: wakes up unhappy
   hungryHappy: -15,      // happiness lost for going to bed hungry
-  lightGraceMin: 15,     // the light left on longer than this in a night...
-  lightHappy: -15,       // ...costs this much happiness when it wakes up
+  darkHappy: 5,          // slept the night in the dark: this much happier in the morning
   drainFactor: 0.15,     // hunger, boredom and mess drain at this fraction while asleep
   passOutHappy: -30,     // happiness lost when it wakes up after passing out
   grumpyMs: 4000,        // how long the grumpy face lasts after waking

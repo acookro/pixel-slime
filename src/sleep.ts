@@ -16,12 +16,13 @@ export const SLEEP_SHAPE = { sx: 1.14, sy: 0.74 };
 // Passing out: it sways dizzily this long before it flops over
 const DIZZY_MS = 900;
 
-// The Light button (only while it's asleep): turn the light off so it
-// sleeps well. Left on for long through the night, it wakes up grumpy.
+// The Light button: the room's light, switched off and on whenever the
+// player likes (say, when they go to bed). The slime doesn't mind the dark:
+// it still goes to bed at its own bedtime, and a night in the dark makes it
+// happier in the morning (when the light comes back on).
 export function toggleLight() {
   applyElapsedTime();
-  if (!state.asleep) return;
-  state.asleep.dark = !state.asleep.dark;
+  state.dark = !state.dark;
   save();
   renderUI();
 }
@@ -91,11 +92,11 @@ export function updateWake(a: WakeAction, time: number) {
 }
 
 // ---- Screen dimming -----------------------------------------------------------
-// Dark with the light off, a little dim while it sleeps with the light
-// on, back to normal when it's awake
+// Dark with the light off (asleep or not), a little dim while it sleeps
+// with the light on, normal otherwise
 export const LIGHT_ON_DIM = 0.35;
 export function updateDim(dt: number) {
-  const target = !state.asleep ? 0 : state.asleep.dark ? 1 : LIGHT_ON_DIM;
+  const target = state.dark ? 1 : state.asleep ? LIGHT_ON_DIM : 0;
   session.dim += (target - session.dim) * (1 - Math.exp(-dt / 400));
 }
 

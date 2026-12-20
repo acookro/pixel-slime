@@ -16,7 +16,8 @@ async function bedtime(game: Game) {
 test('goes to bed by itself at bedtime; only Clean and the light work', async ({ game }) => {
   await bedtime(game);
   const s = await game.save();
-  expect(s.asleep).toMatchObject({ passedOut: false, hungry: false, dark: false });
+  expect(s.asleep).toMatchObject({ passedOut: false, hungry: false });
+  expect(s.dark).toBe(false);
   expect(s.asleep!.wakeAt).not.toBeNull();
   expect(await game.disabled('feed')).toBe(true);
   expect(await game.disabled('play')).toBe(true);
@@ -35,7 +36,7 @@ test('turning the light off darkens the screen', async ({ game }) => {
   await bedtime(game);
   await game.press('light');
   await game.frames(100);
-  expect((await game.save()).asleep?.dark).toBe(true);
+  expect((await game.save()).dark).toBe(true);
   expect(await game.text('mood')).toBe('Zzz...');
   expect(await dimness(game)).toBeGreaterThan(80);
 });
@@ -47,16 +48,24 @@ test('wakes up by itself in the morning, and the buttons come back', async ({ ga
   await game.frames(70);
   expect((await game.save()).asleep).toBeNull();
   await game.frames(5);
-  expect(await game.text('mood')).toBe('Good morning!');
+  expect(await game.text('mood')).toBe('Good morning! I slept so well.');
   await game.frames(100);
-  expect(await game.disabled('light')).toBe(true);
   expect(await game.disabled('feed')).toBe(false);
   expect(await dimness(game)).toBe(0);
 });
 
-test('the light switch only works while it is asleep', async ({ game }) => {
-  await game.hatch('bun', 'plum', 'child');
-  expect(await game.disabled('light')).toBe(true);
+test('the light can be switched off any time; it stays up until its bedtime', async ({ game }) => {
+  await game.hatch('bun', 'plum', 'child');   // 11 am, bedtime 8 pm
+  await game.press('light');
+  await game.frames(100);
+  expect((await game.save()).dark).toBe(true);
+  expect(await dimness(game)).toBeGreaterThan(80);
+  // still awake, and still plays and eats in the dark
+  expect((await game.save()).asleep).toBeNull();
+  expect(await game.disabled('feed')).toBe(false);
+  await game.press('light');
+  await game.frames(200);   // (it fades back)
+  expect(await dimness(game)).toBe(0);
 });
 
 test('looks sleepy just before bedtime', async ({ game }) => {
@@ -105,5 +114,5 @@ test('reopening the page while it sleeps: already lying in the dark', async ({ g
   await game.frames(10);
   await game.open('?variant=bun&color=plum');
   expect(await dimness(game)).toBeGreaterThan(80);
-  expect((await game.save()).asleep?.dark).toBe(true);
+  expect((await game.save()).dark).toBe(true);
 });
