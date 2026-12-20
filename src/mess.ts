@@ -119,8 +119,10 @@ export function takeDuePoop() {
 }
 
 // Meals digested while the page was closed. The slime was wandering around
-// meanwhile, so those poops are scattered at random spots.
+// meanwhile, so those poops are scattered at random spots. (Not if it's
+// asleep: it holds on until it wakes up, then poops the usual way.)
 export function catchUpDigestion() {
+  if (state.asleep) return;
   while (poopDue()) if (takeDuePoop()) addPoop();
 }
 

@@ -34,13 +34,13 @@ test.describe('admin age tools', () => {
     expect(s.stage).toBe('child');
     expect(await game.text('mood')).toBe("It's a Bun!");
     expect(await game.text('info')).toBe('Plum Bun · Child');
-    expect(await game.text('admin-age')).toBe('Age: 1 h · teen at 12 h');
+    expect(await game.text('admin-age')).toBe('Age: 1 h · teen at 1 d · bed 20:00');
     expect([s.hunger, s.happy, s.energy].map(Math.round)).toEqual([70, 70, 70]);
 
     await page.click('[data-age="adult"]');
     expect((await game.save()).stage).toBe('adult');
     expect(await game.text('mood')).toBe('Your Bun is all grown up!');
-    expect(await game.text('admin-age')).toBe('Age: 1 d 12 h · fully grown');
+    expect(await game.text('admin-age')).toBe('Age: 3 d · fully grown · bed 22:00');
     await expect(page.locator('#admin-grow')).toBeDisabled();
 
     // Back to a baby: no "grew bigger" message

@@ -16,6 +16,14 @@ export type { StatKey };
 export interface Leftover { food: FoodKey; x: number; at: number; flavour?: Flavour }
 export interface Poop { x: number; at: number; size: StageKey }
 export interface Shell { x: number; at: number }
+// Set while it's asleep. wakeAt: when it wakes up in the morning, or null
+// for a nap (it wakes when it's rested). passedOut: it collapsed from
+// exhaustion. hungry: it went to bed hungry. dark: the light is off.
+// lightOnMin: how long the light was on while it slept the night.
+export interface Asleep {
+  since: number; wakeAt: number | null; passedOut: boolean;
+  hungry?: boolean; dark?: boolean; lightOnMin?: number;
+}
 
 export interface State {
   phase: 'egg' | 'pet';
@@ -38,9 +46,9 @@ export interface State {
   hunger: number;
   happy: number;
   energy: number;
-  // Set while it's asleep. passedOut: it collapsed from exhaustion. hungry:
-  // it went to bed hungry. Either way it wakes up unhappy.
-  asleep: { since: number; passedOut: boolean; hungry?: boolean } | null;
+  asleep: Asleep | null;
+  // When it next goes to bed for the night (null: a baby, which only naps)
+  bedtimeAt: number | null;
   lastSeen: number;
 }
 
@@ -81,7 +89,7 @@ export function newState(): State {
     stage: 'baby', bornAt: null,
     leftovers: [], poops: [], shells: [], digest: [], digestion: 0, germs: 0, sick: null, treats: [], pets: [],
     hunger: 100, happy: 100, energy: 100,
-    asleep: null,
+    asleep: null, bedtimeAt: null,
     lastSeen: Date.now()
   };
 }
@@ -122,6 +130,8 @@ export function initState() {
   state.digest = state.digest || [];
   state.digestion = state.digestion || 0;
   state.asleep = state.asleep || null;
+  if (state.asleep) state.asleep.wakeAt ??= null;   // saved before bedtimes: a nap
+  if (state.bedtimeAt === undefined) state.bedtimeAt = state.phase === 'pet' ? scheduleBedtime(Date.now(), state.stage) : null;
 }
 
 export const stageInfo = (key: StageKey) => STAGES.find(s => s.key === key)!;
@@ -134,42 +144,74 @@ const stageForAge = (min: number) => STAGES.find(s => min < s.until)!.key;
 // grow it when it's time.
 //
 // Time is played forward in pieces. A piece ends at a birthday (each life
-// stage has its own rates), when it wakes up (energy full), or when it
-// passes out (energy empty), so all of those happen at the right moment
-// even if the page was closed for hours.
+// stage has its own rates and bedtime), at bedtime, in the morning, when
+// it's tired enough for a nap or rested after one, or when it gets sick,
+// so all of those happen at the right moment even if the page was closed
+// for hours.
 export function applyElapsedTime() {
   const now = Date.now();
   if (state.phase === 'pet') {
     let minutes = (now - state.lastSeen) * SPEED / 60000;
     let age = ageAt(state.lastSeen);
-    // Living in a mess makes it unhappy faster, asleep or not, and builds up germs
+    // Living in a mess makes it unhappy faster and builds up germs
     const messDrain = messUnhappiness();
     const germs = germRate();
-    // It never passes out in the middle of something (eating, playing...):
-    // it finishes first, and passes out on the next tick
-    const canPassOut = pet.action === null;
+    // It never falls asleep in the middle of something (eating, playing...):
+    // it finishes first, and goes to sleep on the next tick
+    const free = pet.action === null;
+    // (game minutes until a moment on the clock)
+    const until = (t: number, at: number) => (t - at) * SPEED / 60000;
+    let bedStage = state.stage;
 
-    while (minutes > 0) {
-      if (state.asleep && state.energy >= 100) { wakeUp(); continue; }
-      if (!state.asleep && state.energy <= 0 && canPassOut) { passOut(now - minutes * 60000 / SPEED); continue; }
-      // Sickness: germs reaching 100, and getting worse when left untreated
+    // (things due exactly now happen too, so it runs once more at the end)
+    for (;;) {
+      minutes = Math.max(0, minutes);
       const at = now - minutes * 60000 / SPEED;
+      const stage = STAGES.find(s => age < s.until)!;
+      // A birthday: the new stage has its own bedtime
+      if (stage.key !== bedStage) {
+        bedStage = stage.key;
+        if (!state.asleep) { state.bedtimeAt = scheduleBedtime(at, stage.key); continue; }
+      }
+      const bedtime = state.bedtimeAt !== null && at >= state.bedtimeAt;
+      if (state.asleep) {
+        // Morning, or rested after a nap
+        if (state.asleep.wakeAt !== null ? at >= state.asleep.wakeAt : state.energy >= 100) { wakeUp(at, false, stage.key); continue; }
+        // Napping at bedtime: it sleeps on through the night
+        if (state.asleep.wakeAt === null && bedtime) { sleepTheNight(at, stage.key); continue; }
+      } else if (free) {
+        if (bedtime) { fallAsleep(at, 'night', stage.key); continue; }
+        if (state.energy <= 0) { fallAsleep(at, 'passout', stage.key); continue; }
+        if (state.energy <= SLEEP.napBelow) { fallAsleep(at, 'nap', stage.key); continue; }
+      }
+      // Sickness: germs reaching 100, and getting worse when left untreated
       if (!state.sick && state.germs >= 100) { getSick(at, 'mess'); continue; }
       const sickFor = state.sick ? (at - state.sick.since) * SPEED / 60000 : 0;
       if (state.sick && !state.sick.severe && sickFor >= SICK.severeAfterMin) { state.sick.severe = true; continue; }
+      if (minutes <= 0) break;
 
-      const stage = STAGES.find(s => age < s.until)!;
       let dt = Math.min(minutes, stage.until - age);
-      if (state.asleep) dt = Math.min(dt, (100 - state.energy) / stage.sleepRegen);
-      else if (canPassOut) dt = Math.min(dt, state.energy / stage.decay.energy);
+      if (state.asleep) {
+        dt = Math.min(dt, state.asleep.wakeAt !== null ? until(state.asleep.wakeAt, at)
+                                                       : (100 - state.energy) / stage.sleepRegen);
+        if (state.asleep.wakeAt === null && state.bedtimeAt !== null) dt = Math.min(dt, until(state.bedtimeAt, at));
+      } else if (free) {
+        if (state.bedtimeAt !== null) dt = Math.min(dt, until(state.bedtimeAt, at));
+        dt = Math.min(dt, (state.energy - (state.energy > SLEEP.napBelow ? SLEEP.napBelow : 0)) / stage.decay.energy);
+      }
       if (!state.sick && germs > 0) dt = Math.min(dt, (100 - state.germs) / germs);
       if (state.sick && !state.sick.severe) dt = Math.min(dt, SICK.severeAfterMin - sickFor);
       dt = Math.max(dt, 1e-9);   // always make progress
 
+      // Asleep it hardly notices hunger, boredom or the mess (germs still grow)
       const drain = state.asleep ? SLEEP.drainFactor : 1;
       state.hunger = clamp(state.hunger - stage.decay.hunger * drain * dt);
       const sickDrain = !state.sick ? 0 : state.sick.severe ? SICK.severeHappyPerMin : SICK.happyPerMin;
-      state.happy = clamp(state.happy - (stage.decay.happy * drain + messDrain + sickDrain) * dt);
+      state.happy = clamp(state.happy - ((stage.decay.happy + messDrain) * drain + sickDrain) * dt);
+      // Sleeping the night with the light on
+      if (state.asleep && state.asleep.wakeAt !== null && !state.asleep.dark) {
+        state.asleep.lightOnMin = (state.asleep.lightOnMin ?? 0) + dt;
+      }
       if (!state.sick) state.germs = clamp(state.germs + germs * dt);
       if (state.germs > 99.9999) state.germs = 100;
       state.energy = clamp(state.energy + (state.asleep ? stage.sleepRegen : -stage.decay.energy) * dt);
@@ -199,40 +241,84 @@ export function applyElapsedTime() {
 }
 
 // ---- Sleep -----------------------------------------------------------------
-// at: when it happened (it may have been while the page was closed)
-export function fallAsleep(at: number, passedOut: boolean) {
-  state.asleep = { since: at, passedOut, hungry: state.hunger < SLEEP.hungryBelow };
+// Bedtimes are on the real (local) clock: each stage has its own (night in
+// STAGES), and a baby only naps.
+
+// The next time it's this hour o'clock, at or after t
+export function nextHour(t: number, hour: number) {
+  const d = new Date(t);
+  d.setHours(hour, 0, 0, 0);
+  if (d.getTime() < t) d.setDate(d.getDate() + 1);
+  return d.getTime();
 }
 
-function passOut(at: number) {
-  fallAsleep(at, true);
-  say('It passed out from exhaustion!');
+// Is t in the night (between a stage's bedtime and waking hour)?
+export function isNight(t: number, [bed, wake]: [number, number]) {
+  const d = new Date(t), h = d.getHours() + d.getMinutes() / 60;
+  return bed > wake ? h >= bed || h < wake : h >= bed && h < wake;
 }
 
-// Wakes it up. early: woken by the player, not because it was rested.
-// Returns true if it woke up grumpy.
-export function wakeUp(early = false) {
-  const passedOut = state.asleep?.passedOut ?? false;
-  const hungry = state.asleep?.hungry ?? false;
-  const tired = early && state.energy < SLEEP.grumpyBelow;
+// When it should next go to bed, from t: right away if it's already night,
+// otherwise this evening (or null for a baby)
+export function scheduleBedtime(t: number, stage: StageKey) {
+  const night = stageInfo(stage).night;
+  if (!night) return null;
+  return isNight(t, night) ? t : nextHour(t, night[0]);
+}
+
+// at: when it happened (it may have been while the page was closed).
+// night: going to bed for the night (wakes in the morning). nap: tired
+// out (wakes when it's rested). passout: collapsed with no energy left.
+export function fallAsleep(at: number, kind: 'night' | 'nap' | 'passout', stage = state.stage) {
+  state.asleep = { since: at, wakeAt: null, passedOut: kind === 'passout', dark: false, lightOnMin: 0 };
+  if (kind === 'night') sleepTheNight(at, stage);
+  say(kind === 'passout' ? 'It passed out from exhaustion!' : kind === 'night' ? 'Time for bed. Good night!' : 'Time for a nap...', 3000);
+}
+
+// It's asleep for the night: it wakes up in the morning
+function sleepTheNight(at: number, stage: StageKey) {
+  const night = stageInfo(stage).night;
+  if (!state.asleep || !night) return;
+  state.asleep.wakeAt = nextHour(at, night[1]);
+  state.asleep.hungry = state.hunger < SLEEP.hungryBelow;
+}
+
+// Wakes it up, at the time it happened. early: the admin tools woke it up
+// (then it stays up tonight, without a penalty). Returns true if it woke
+// up grumpy.
+export function wakeUp(at = Date.now(), early = false, stage = state.stage) {
+  const a = state.asleep;
+  if (!a) return false;
+  const night = a.wakeAt !== null;
+  const passedOut = a.passedOut;
+  const hungry = !early && night && (a.hungry ?? false);
+  const lightOn = !early && night && (a.lightOnMin ?? 0) > SLEEP.lightGraceMin;
   // The penalties add up (passing out hungry is the worst night there is)
   state.happy = clamp(state.happy
     + (passedOut ? SLEEP.passOutHappy : 0)
     + (hungry ? SLEEP.hungryHappy : 0)
-    + (tired ? SLEEP.earlyWakeHappy : 0));
+    + (lightOn ? SLEEP.lightHappy : 0));
   state.asleep = null;
-  const grumpy = passedOut || hungry || tired;
+  // The next bedtime: this evening (after a night), or tomorrow's if it
+  // was woken up in the night
+  const n = stageInfo(stage).night;
+  if (night || early) state.bedtimeAt = n ? (early ? nextHour(at + 1, n[0]) : scheduleBedtime(at, stage)) : null;
+  const grumpy = passedOut || hungry || lightOn;
   session.wokeGrumpy = grumpy;
   say(passedOut ? 'Ugh... I passed out. I feel awful.'
+    : lightOn ? 'The light kept me up all night...'
     : hungry ? 'My tummy rumbled all night...'
-    : tired ? 'Five more minutes...'
-    : 'Good morning!', grumpy ? 4000 : 2500);
+    : night ? 'Good morning!' : 'What a nice nap!', grumpy ? 4000 : 2500);
   return grumpy;
 }
 
+// It's nearly bedtime (it looks sleepy)
+export const nearBedtime = (now = Date.now()) =>
+  !state.asleep && state.bedtimeAt !== null && state.bedtimeAt - now <= SLEEP.sleepyBeforeMin * 60000;
+
 export function currentMood(): Mood {
   if (state.sick) return 'sad';
-  if (state.energy < 30) return 'sleepy';
+  if (state.energy < 30 || nearBedtime()) return 'sleepy';
   if (tidiness() < 50) return 'sad';
   if (state.happy >= 50 && state.hunger >= 30) return 'happy';
   return 'sad';

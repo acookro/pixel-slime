@@ -1,34 +1,27 @@
-// Sleep: putting it to bed and waking it, the doze / pass-out / wake
-// animations, the sleeping pose with its slow breathing and Z's, and the
-// screen dimming. (Energy refilling, waking up rested and passing out are
-// worked out with the clock, in applyElapsedTime in state.ts.)
+// Sleep: the light switch, the doze / pass-out / wake animations, the
+// sleeping pose with its slow breathing and Z's, and the screen dimming.
+// (When it goes to bed, naps, wakes up and passes out is worked out with
+// the clock, in applyElapsedTime in state.ts: it does all that by itself.)
 import { GRID, GROUND, SLEEP } from './config.ts';
 import { C } from './palette.ts';
 import { ctx } from './draw.ts';
-import { state, session, save, say, fallAsleep, wakeUp, applyElapsedTime } from './state.ts';
+import { state, session, save, applyElapsedTime } from './state.ts';
 import type { Variant } from './slimes.ts';
 import { pet, endAction, type Action } from './pet.ts';
 import { spawnZ } from './particles.ts';
-import { renderUI, setBusy } from './ui.ts';
+import { renderUI } from './ui.ts';
 
 // Lying asleep it spreads out flat
 export const SLEEP_SHAPE = { sx: 1.14, sy: 0.74 };
 // Passing out: it sways dizzily this long before it flops over
 const DIZZY_MS = 900;
 
-// The Sleep / Wake up button
-export function toggleSleep() {
+// The Light button (only while it's asleep): turn the light off so it
+// sleeps well. Left on for long through the night, it wakes up grumpy.
+export function toggleLight() {
   applyElapsedTime();
-  if (state.asleep) {
-    wakeUp(true);
-  } else if (state.hunger < SLEEP.tooHungryBelow || state.energy > SLEEP.notTiredAbove) {
-    // Shakes its head: feed it first, or it isn't tired yet
-    say(state.hunger < SLEEP.tooHungryBelow ? "I'm too hungry to sleep!" : "I'm not sleepy!", 2000);
-    setBusy(true);
-    pet.action = { kind: 'refuse', t0: performance.now() };
-  } else {
-    fallAsleep(Date.now(), false);
-  }
+  if (!state.asleep) return;
+  state.asleep.dark = !state.asleep.dark;
   save();
   renderUI();
 }
@@ -98,9 +91,11 @@ export function updateWake(a: WakeAction, time: number) {
 }
 
 // ---- Screen dimming -----------------------------------------------------------
-// Fades towards dark while it's asleep, back to normal when it's awake
+// Dark with the light off, a little dim while it sleeps with the light
+// on, back to normal when it's awake
+export const LIGHT_ON_DIM = 0.35;
 export function updateDim(dt: number) {
-  const target = state.asleep ? 1 : 0;
+  const target = !state.asleep ? 0 : state.asleep.dark ? 1 : LIGHT_ON_DIM;
   session.dim += (target - session.dim) * (1 - Math.exp(-dt / 400));
 }
 

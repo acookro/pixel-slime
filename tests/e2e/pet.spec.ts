@@ -56,7 +56,7 @@ test('it can not be petted while it is asleep', async ({ game }) => {
   await game.hatch('bun', 'plum', 'adult');
   await game.setStats({ hunger: 100, happy: 50, energy: 40 });
   const c = await slimeCentre(game);   // (it lies down where it stands)
-  await game.press('sleep');
+  await game.press('admin-bed');
   await game.frames(150);
   const s0 = await game.save();
   expect(s0.asleep).not.toBeNull();

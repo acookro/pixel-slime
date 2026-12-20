@@ -15,7 +15,8 @@ declare global {
 }
 
 function installTestClock() {
-  let now = 1_700_000_000_000, perf = 1000, sinceTick = 0, seed = 12345;
+  // 9 am local time (bedtimes go by the local clock), hours before any bedtime
+  let now = new Date(2023, 10, 14, 9).getTime(), perf = 1000, sinceTick = 0, seed = 12345;
   Date.now = () => now;
   performance.now = () => perf;
   Math.random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -40,7 +41,8 @@ export const STAGES: Stage[] = ['baby', 'child', 'teen', 'adult'];
 const HALF: Record<Variant, number> = { mochi: 15, drop: 11, bun: 12, bumpy: 14, humps: 12.5 };
 const BABY_HALF = 11.5;
 export const SCALE: Record<Stage, number> = { baby: 0.5, child: 0.8, teen: 0.9, adult: 1 };
-const AGE: Record<Stage, number> = { baby: 0, child: 120, teen: 1000, adult: 3000 };
+// (ages in minutes, chosen so it lands at 11 am: awake, after a night's sleep)
+const AGE: Record<Stage, number> = { baby: 0, child: 120, teen: 26 * 60, adult: 74 * 60 };
 // The body's half-width at full size (before scaling)
 export const halfOf = (v: Variant, s: Stage) => s === 'baby' ? BABY_HALF : HALF[v];
 export const bodyHalf = (v: Variant, s: Stage) => Math.round(halfOf(v, s) * SCALE[s]);

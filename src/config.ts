@@ -30,19 +30,26 @@ export interface Stage {
   decay: Record<StatKey, number>;      // how much each stat drops per minute
   foodFill: number;                    // multiplies how much hunger food fills
   sleepRegen: number;                  // energy regained per minute while asleep
+  // Bedtime and waking hour on the real (local) clock, or null: it only
+  // naps when it's tired (a baby)
+  night: [bed: number, wake: number] | null;
 }
 
-// Younger slimes get hungry, bored and tired faster, but food fills them up
-// more and they recover faster when they sleep
+// Paced like the classic handhelds: a baby needs a lot of attention for
+// its first hour, then a check-in every few hours is enough (an adult
+// empties its tummy in about 5 hours). Energy drains slowly through the day
+// so it's ready for bed in the evening; playing tires it out faster.
+// Younger slimes get hungry and bored faster, but food fills them up more,
+// and they go to bed earlier.
 export const STAGES: Stage[] = [
   { key: 'baby',  name: 'Baby',  scale: 0.5, until: 60,
-    decay: { hunger: 3.0, happy: 1.5, energy: 1.6 }, foodFill: 1.5, sleepRegen: 4 },
-  { key: 'child', name: 'Child', scale: 0.8, until: 60 * 12,
-    decay: { hunger: 2.0, happy: 1.2, energy: 1.1 }, foodFill: 1.2, sleepRegen: 3 },
-  { key: 'teen',  name: 'Teen',  scale: 0.9, until: 60 * 36,
-    decay: { hunger: 1.75, happy: 1.1, energy: 0.95 }, foodFill: 1.1, sleepRegen: 2.75 },
+    decay: { hunger: 3.0, happy: 1.5, energy: 1.6 }, foodFill: 1.5, sleepRegen: 4, night: null },
+  { key: 'child', name: 'Child', scale: 0.8, until: 60 * 24,
+    decay: { hunger: 0.55, happy: 0.4, energy: 0.1 }, foodFill: 1.2, sleepRegen: 1.5, night: [20, 8] },
+  { key: 'teen',  name: 'Teen',  scale: 0.9, until: 60 * 72,
+    decay: { hunger: 0.42, happy: 0.32, energy: 0.085 }, foodFill: 1.1, sleepRegen: 1.25, night: [21, 8] },
   { key: 'adult', name: 'Adult', scale: 1.0, until: Infinity,
-    decay: { hunger: 1.5, happy: 1.0, energy: 0.8 }, foodFill: 1.0, sleepRegen: 2.5 }
+    decay: { hunger: 0.33, happy: 0.25, energy: 0.07 }, foodFill: 1.0, sleepRegen: 1, night: [22, 8] }
 ];
 
 // Play, "hop over": balls roll in one at a time and the player taps to make
@@ -85,15 +92,17 @@ export const CATCH = {
   gapMs: 400             // pause between items
 };
 
-// Sleep. Energy refills while asleep at each stage's sleepRegen rate.
+// Sleep. It goes to bed by itself at its stage's bedtime (night in STAGES)
+// and wakes up in the morning, and naps when it's tired. Energy refills
+// while asleep at each stage's sleepRegen rate.
 export const SLEEP = {
-  notTiredAbove: 85,     // won't go to bed with more energy than this
-  tooHungryBelow: 25,    // won't go to bed this hungry
+  napBelow: 20,          // naps when its energy drops to this
+  sleepyBeforeMin: 30,   // looks sleepy this long before bedtime
   hungryBelow: 50,       // went to bed this hungry: wakes up unhappy
   hungryHappy: -15,      // happiness lost for going to bed hungry
-  drainFactor: 0.5,      // hunger and boredom drain at this fraction while asleep
-  grumpyBelow: 60,       // woken up with less energy than this: grumpy
-  earlyWakeHappy: -10,   // happiness lost when woken up early
+  lightGraceMin: 15,     // the light left on longer than this in a night...
+  lightHappy: -15,       // ...costs this much happiness when it wakes up
+  drainFactor: 0.15,     // hunger, boredom and mess drain at this fraction while asleep
   passOutHappy: -30,     // happiness lost when it wakes up after passing out
   grumpyMs: 4000,        // how long the grumpy face lasts after waking
   zEveryMs: 1400         // how often a Z floats up
@@ -115,7 +124,7 @@ export const PET = {
 // ---- Food ------------------------------------------------------------------
 export const FULL_AT = 90;           // won't eat when hunger is this full
 export const AUTO_EAT_BELOW = 60;    // eats leftover food on its own when this hungry
-export const SPOIL_MIN = 45;         // leftover food spoils after this many minutes
+export const SPOIL_MIN = 180;        // leftover food spoils after this many minutes
 
 // ---- Mess ------------------------------------------------------------------
 export const POOP_EVERY = 100;       // a poop for every this much hunger its food restores
@@ -127,28 +136,28 @@ export const TIDY_PER_POOP: Record<StageKey, number> = { baby: 20, child: 28, te
 export const TIDY_PER_SPOILED = 25;
 // Extra happiness lost per minute for each mess item on screen. Poop is
 // yuckier than spoiled food, and bigger poops are worse.
-export const POOP_UNHAPPY_PER_MIN: Record<StageKey, number> = { baby: 0.35, child: 0.5, teen: 0.55, adult: 0.6 };
-export const SPOILED_UNHAPPY_PER_MIN = 0.4;
+export const POOP_UNHAPPY_PER_MIN: Record<StageKey, number> = { baby: 0.1, child: 0.15, teen: 0.17, adult: 0.2 };
+export const SPOILED_UNHAPPY_PER_MIN = 0.12;
 // The egg shell left behind after hatching: clutter, not as yucky as poop
 export const TIDY_PER_SHELL = 15;
-export const SHELL_UNHAPPY_PER_MIN = 0.2;
+export const SHELL_UNHAPPY_PER_MIN = 0.06;
 
 // ---- Sickness ----------------------------------------------------------------
 // Germs build up (per minute) from the mess on screen and fade when it's
-// clean; at 100 it gets sick. Two adult poops: sick in about an hour.
+// clean; at 100 it gets sick. One adult poop: sick in about 6 hours.
 // Eating the treatLimit-th candy within treatWindowMin gives it a tummy ache.
 // Sick, it loses happiness faster and won't play; left untreated for
 // severeAfterMin it gets very sick and needs severeDoses of medicine.
 export const SICK = {
-  germsPerPoop: { baby: 0.4, child: 0.55, teen: 0.65, adult: 0.8 } as Record<StageKey, number>,
-  germsPerSpoiled: 0.6,
-  germsPerShell: 0.25,
-  germFade: 1.5,
+  germsPerPoop: { baby: 0.14, child: 0.19, teen: 0.23, adult: 0.28 } as Record<StageKey, number>,
+  germsPerSpoiled: 0.2,
+  germsPerShell: 0.08,
+  germFade: 0.5,
   treatLimit: 4,
   treatWindowMin: 60,
-  happyPerMin: 1,          // extra happiness lost per minute while sick
-  severeHappyPerMin: 2,    // ...and while very sick
-  severeAfterMin: 120,
+  happyPerMin: 0.3,        // extra happiness lost per minute while sick
+  severeHappyPerMin: 0.6,  // ...and while very sick
+  severeAfterMin: 360,
   severeDoses: 2,
   walkSpeed: 0.5           // walks this much slower (and wanders less)
 };

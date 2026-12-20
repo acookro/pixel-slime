@@ -7,34 +7,34 @@ import { hatchedPet, advance, said, T0 } from './helpers.ts';
 afterEach(() => { vi.useRealTimers(); });
 
 const poop = (x: number) => ({ x, at: T0, size: 'adult' as const });
-const ADULT = 3000;   // minutes old
+const ADULT = 5000;   // minutes old
 
 describe('germs from mess', () => {
   it('build up by what is on screen, and fade when it is clean', () => {
     hatchedPet(ADULT, { poops: [poop(10), poop(50)] });
-    expect(germRate()).toBeCloseTo(1.6);              // 0.8 per adult poop
+    expect(germRate()).toBeCloseTo(0.56);             // 0.28 per adult poop
     hatchedPet(ADULT);
-    expect(germRate()).toBeCloseTo(-1.5);
+    expect(germRate()).toBeCloseTo(-0.5);
   });
 
-  it('make it sick when they reach 100 (two adult poops: about an hour)', () => {
-    hatchedPet(ADULT, { poops: [poop(10), poop(50)] });
-    advance(62);
+  it('make it sick when they reach 100 (one adult poop: about 6 hours)', () => {
+    hatchedPet(ADULT, { poops: [poop(10)] });
+    advance(357);
     expect(state.sick).toBeNull();
-    expect(state.germs).toBeCloseTo(99.2);
+    expect(state.germs).toBeCloseTo(99.96);
     advance(1);
     expect(state.sick).not.toBeNull();
     expect(state.sick!.cause).toBe('mess');
     expect(said()).toBe("I don't feel well...");
-    // it got sick at the right moment (62.5 min in), even mid-piece
-    expect(state.sick!.since).toBe(T0 + 62.5 * 60000);
+    // it got sick at the right moment (357.14 min in), even mid-piece
+    expect(state.sick!.since).toBeCloseTo(T0 + 100 / 0.28 * 60000, -2);
   });
 
   it('fade away once it is cleaned up', () => {
     hatchedPet(ADULT, { germs: 60 });
     advance(20);
-    expect(state.germs).toBeCloseTo(30);
-    advance(60);
+    expect(state.germs).toBeCloseTo(50);
+    advance(120);
     expect(state.germs).toBe(0);
   });
 });
@@ -69,18 +69,18 @@ describe('the skull', () => {
 describe('being sick', () => {
   const sick = (severe = false) => ({ since: T0, severe, doses: 0, cause: 'mess' as const });
 
-  it('loses happiness faster (1 a minute, 2 when very sick)', () => {
+  it('loses happiness faster (0.3 a minute, 0.6 when very sick)', () => {
     hatchedPet(ADULT, { sick: sick() });
     advance(10);
-    expect(state.happy).toBeCloseTo(100 - (1.0 + 1) * 10);
+    expect(state.happy).toBeCloseTo(100 - (0.25 + 0.3) * 10);
     hatchedPet(ADULT, { sick: sick(true) });
     advance(10);
-    expect(state.happy).toBeCloseTo(100 - (1.0 + 2) * 10);
+    expect(state.happy).toBeCloseTo(100 - (0.25 + 0.6) * 10);
   });
 
-  it('gets very sick after 2 hours untreated', () => {
+  it('gets very sick after 6 hours untreated', () => {
     hatchedPet(ADULT, { sick: sick() });
-    advance(119);
+    advance(359);
     expect(state.sick!.severe).toBe(false);
     advance(2);
     expect(state.sick!.severe).toBe(true);

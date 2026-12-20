@@ -1,13 +1,14 @@
 // Mess: Tidy, the extra happiness drain, digestion while away, and old saves.
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { state, initState, randomSpots } from '../../src/state.ts';
+import { state, initState, randomSpots, fallAsleep } from '../../src/state.ts';
 import { tidiness, messUnhappiness, catchUpDigestion, digest } from '../../src/mess.ts';
 import { hatchedPet, advance, T0 } from './helpers.ts';
 
 afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 
 const poop = (size: 'baby' | 'child' | 'adult', x = 32) => ({ x, at: T0, size });
-const spoiled = { food: 'berry' as const, x: 20, at: T0 - 46 * 60000 };
+const spoiled = { food: 'berry' as const, x: 20, at: T0 - 181 * 60000 };   // spoils after 3 hours
+const ADULT = 5000;   // minutes old
 const fresh = { food: 'berry' as const, x: 20, at: T0 };
 
 describe('Tidy', () => {
@@ -36,26 +37,33 @@ describe('egg spots', () => {
 });
 
 describe('mess makes it unhappy faster', () => {
-  it('poop drains by size, spoiled food 0.4', () => {
+  it('poop drains by size, spoiled food 0.12', () => {
     hatchedPet(0, { poops: [poop('baby'), poop('child'), poop('adult')], leftovers: [spoiled, fresh] });
-    expect(messUnhappiness()).toBeCloseTo(0.35 + 0.5 + 0.6 + 0.4);
+    expect(messUnhappiness()).toBeCloseTo(0.1 + 0.15 + 0.2 + 0.12);
   });
 
-  it('the egg shell drains 0.2', () => {
+  it('the egg shell drains 0.06', () => {
     hatchedPet(0, { shells: [{ x: 32, at: T0 }] });
-    expect(messUnhappiness()).toBeCloseTo(0.2);
+    expect(messUnhappiness()).toBeCloseTo(0.06);
   });
 
   it('on top of the normal drop', () => {
-    hatchedPet(3000, { poops: [poop('adult')] });
+    hatchedPet(ADULT, { poops: [poop('adult')] });
     advance(10);
-    expect(state.happy).toBeCloseTo(100 - (1.0 + 0.6) * 10);
+    expect(state.happy).toBeCloseTo(100 - (0.25 + 0.2) * 10);
+  });
+
+  it('asleep, it hardly notices (like the normal drop)', () => {
+    hatchedPet(ADULT, { poops: [poop('adult')], energy: 50 });   // (a nap ends when it's rested)
+    fallAsleep(T0, 'nap');
+    advance(10);
+    expect(state.happy).toBeCloseTo(100 - (0.25 + 0.2) * 0.15 * 10);
   });
 });
 
 describe('digesting: a poop for every 100 hunger its food restores', () => {
   it('a few berries in a row make one poop, 20-40 minutes later', () => {
-    hatchedPet(3000);
+    hatchedPet(ADULT);
     digest(30); digest(30); digest(30);       // three adult berries
     expect(state.digest).toHaveLength(0);
     expect(state.digestion).toBe(90);
@@ -67,7 +75,7 @@ describe('digesting: a poop for every 100 hunger its food restores', () => {
   });
 
   it('a candy barely counts', () => {
-    hatchedPet(3000);
+    hatchedPet(ADULT);
     for (let i = 0; i < 3; i++) digest(5);
     expect(state.digest).toHaveLength(0);
     expect(state.digestion).toBe(15);
@@ -87,6 +95,14 @@ describe('meals digested while the page was closed', () => {
     catchUpDigestion();
     expect(state.poops.map(p => p.size)).toEqual(['child', 'child']);
     expect(state.digest).toEqual([T0 + 60000]);
+  });
+
+  it('wait while it is asleep (it poops when it wakes up)', () => {
+    hatchedPet(120, { digest: [T0 - 1000] });
+    fallAsleep(T0, 'nap');
+    catchUpDigestion();
+    expect(state.poops).toHaveLength(0);
+    expect(state.digest).toHaveLength(1);
   });
 
   it('stop at 6 messes', () => {

@@ -14,13 +14,13 @@ Every baby is the same little blob. Grown up, it could be any of these:
 
 - **Feed:** berries fill it up; candy cheers it up (in moderation).
 - **Play:** two mini-games, *Hop over* (tap to jump the beach balls) and *Catch* (hold left or right to catch stars and dodge pebbles).
-- **Sleep:** put it to bed when it's tired. Let it run out of energy and it passes out, and wakes up grumpy.
+- **Sleep:** it goes to bed by itself in the evening and wakes up at 8 in the morning (and naps if playing wears it out). Turn the **Light** off once it's asleep, or it sleeps badly.
 - **Clean:** poop, spoiled food and the old egg shell make it unhappy, and a messy room makes it sick.
 - **Pet it:** tap the slime and it squishes happily. Not too much, though.
 - **Status:** check its hunger, happiness, energy and tidiness on the screen.
 - **Medicine** (in the Feed menu): for when it's sick, from too much mess or too many sweets.
 
-Time passes even when the page is closed, so check in on it now and then. It grows from a baby to a child, a teen and an adult over about a day and a half.
+Time passes even when the page is closed. A newborn needs you a lot for its first hour; after that, checking in every few hours is enough. It grows from a baby to a child, a teen and an adult over three days.
 
 ## Features
 

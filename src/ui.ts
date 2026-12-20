@@ -1,13 +1,13 @@
 // DOM: info and mood text, action buttons, and the menu.
 import { TAPS_TO_HATCH, NAME_MAX } from './config.ts';
 import { COLORS, BACKGROUNDS, mix } from './palette.ts';
-import { state, setState, session, newState, save, stageInfo, minutesSince, applyElapsedTime, say } from './state.ts';
+import { state, setState, session, newState, save, stageInfo, minutesSince, applyElapsedTime, say, nearBedtime } from './state.ts';
 import { kindName } from './slimes.ts';
 import type { FoodKey } from './food.ts';
 import { tidiness } from './mess.ts';
 import { pet, resetPet, startFeed, startClean, startMedicine } from './pet.ts';
 import { startGame, isGame, type GameKey } from './play.ts';
-import { toggleSleep } from './sleep.ts';
+import { toggleLight } from './sleep.ts';
 import { addIcon, setButton } from './icons.ts';
 import { toggleStatus } from './status.ts';
 import { clearParticles } from './particles.ts';
@@ -86,12 +86,19 @@ export function renderUI() {
     return;
   }
   if (state.asleep) {
-    $('mood').textContent = state.asleep.passedOut ? 'Zzz... (out cold)'
-                          : state.asleep.hungry ? 'Zzz... (tummy rumbling)' : 'Zzz...';
+    const a = state.asleep;
+    $('mood').textContent = a.passedOut ? 'Zzz... (out cold)'
+                          : a.wakeAt === null ? 'Zzz... (napping)'
+                          : !a.dark ? 'Zzz... (the light is on)'
+                          : a.hungry ? 'Zzz... (tummy rumbling)' : 'Zzz...';
     return;
   }
   if (state.sick) {
     $('mood').textContent = state.sick.severe ? 'I feel really sick...' : "I don't feel well...";
+    return;
+  }
+  if (nearBedtime()) {
+    $('mood').textContent = 'Yawn... almost bedtime.';
     return;
   }
   const worst = Object.entries({ hunger: state.hunger, happy: state.happy, energy: state.energy, tidy: tidiness() })
@@ -112,7 +119,8 @@ function showMenu(menu: 'food-menu' | 'play-menu' | null) {
 }
 
 // The action buttons are all disabled while the pet is busy. While it's
-// asleep it won't eat or play, and Sleep becomes Wake up. Sick, it won't play.
+// asleep it won't eat or play, and the Light switch works (only then).
+// Sick, it won't play.
 let busy = false;
 export function setBusy(on: boolean) {
   busy = on;
@@ -124,10 +132,14 @@ function updateButtons() {
   document.querySelectorAll<HTMLButtonElement>('#actions button, #food-menu button, #play-menu button').forEach(b => {
     const noWhileAsleep = b.id === 'feed' || b.id === 'play' || b.closest('#food-menu, #play-menu') !== null;
     const noWhileSick = b.id === 'play' || b.closest('#play-menu') !== null;
-    // Status only shows a page, so it works even while the pet is busy
-    b.disabled = (busy && b.id !== 'status') || (asleep && noWhileAsleep) || (sick && noWhileSick);
+    // Status only shows a page, so it works even while the pet is busy;
+    // the light can be switched while it sleeps (even mid-clean)
+    b.disabled = b.id === 'light' ? !asleep
+               : (busy && b.id !== 'status') || (asleep && noWhileAsleep) || (sick && noWhileSick);
   });
-  setButton($('sleep'), asleep ? 'wake' : 'sleep', asleep ? 'Wake up' : 'Sleep');
+  const dark = asleep && state.asleep!.dark;
+  // (the bulb shows whether the light is on: lit, or grey when it's off)
+  setButton($('light'), dark ? 'light-off' : 'light', 'Light');
   setButton($('status'), session.status ? 'back' : 'status', session.status ? 'Back' : 'Status');
 }
 
@@ -203,8 +215,8 @@ export function initUI() {
   $('medicine').onclick = startMedicine;
   $('status').onclick = () => toggleStatus();
   // Any other action closes the Status page first
-  for (const id of ['feed', 'play', 'sleep', 'clean']) $(id).addEventListener('click', () => toggleStatus(false));
-  $('sleep').onclick = toggleSleep;
+  for (const id of ['feed', 'play', 'light', 'clean']) $(id).addEventListener('click', () => toggleStatus(false));
+  $('light').onclick = toggleLight;
 
   // Screen colour swatches
   for (const [key, bg] of Object.entries(BACKGROUNDS)) {

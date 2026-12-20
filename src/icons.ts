@@ -8,7 +8,10 @@ import { STAR_FRAMES, STAR_PAL } from './catch.ts';
 import { HEART_FULL, HEART_PAL } from './status.ts';
 import { BOTTLE, BOTTLE_PAL } from './sick.ts';
 
-const YELLOW = { y: '#d9c45e' };
+// A light bulb: lit, and switched off
+const BULB = ['..###..', '.#yyy#.', '#yoyyy#', '#yyyyy#', '.#yyy#.', '..#y#..', '..###..', '..#g#..', '...#...'];
+const BULB_ON = { y: '#d9c45e', g: '#9aa08c' };
+const BULB_OFF = { y: '#7c8370', o: '#9aa08c', g: '#9aa08c' };
 
 // Built the first time an icon is needed, not when this file loads: it
 // uses art from the mini-game modules, which may not have loaded yet then
@@ -19,8 +22,8 @@ const icons = (): Record<string, Icon> => ICONS ??= {
   // Actions
   feed:   { s: FOODS.berry.frames[0], pal: FOODS.berry.pal },
   play:   { s: BALL_FRAMES[0], pal: BALL_PAL },
-  sleep:  { s: ['...###.', '.##yy#.', '#yy##..', '#yy#...', '#yy##..', '.##yy#.', '...###.'], pal: YELLOW },   // crescent moon
-  wake:   { s: ['##.....##', '#y#####y#', '.#ooooo#.', '#ooo#ooo#', '#ooo#ooo#', '#ooo##oo#', '.#ooooo#.', '..#####..', '.#.....#.'], pal: YELLOW },   // alarm clock
+  light:  { s: BULB, pal: BULB_ON },
+  'light-off': { s: BULB, pal: BULB_OFF },
   clean:  { s: ['...#...', '..#o#..', '.#ooo#.', '#ooooo#', '.#ooo#.', '..#o#..', '...#...'] },                // sparkle
   // Feed and Play menus
   berry:  { s: FOODS.berry.frames[0], pal: FOODS.berry.pal },
@@ -77,7 +80,7 @@ export function addIcon(b: HTMLElement) {
   b.replaceChildren(img, label);
 }
 
-// Changes a button's icon and label (e.g. Sleep / Wake up)
+// Changes a button's icon and label (e.g. Light off / Light on)
 export function setButton(b: HTMLElement, icon: string, label: string) {
   b.querySelector<HTMLImageElement>('img.icon')!.src = iconURL(icon);
   b.querySelector('.label')!.textContent = label;

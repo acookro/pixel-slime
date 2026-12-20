@@ -3,7 +3,7 @@
 import { GRID, GROUND, HOP, SPEED, SPOIL_MIN, STAGES, TAPS_TO_HATCH, TIDY_PER_POOP, TIDY_PER_SPOILED, type StageKey } from './config.ts';
 import { C, COLORS, type ColorKey } from './palette.ts';
 import { ctx, setCtx, sprite } from './draw.ts';
-import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTime, type State, type StatKey, say } from './state.ts';
+import { state, setState, session, save, stageInfo, minutesSince, applyElapsedTime, fallAsleep, wakeUp, type State, type StatKey, say } from './state.ts';
 import { VARIANTS, shapeOf, type VariantKey } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey, FLAVOURS, foodPal, drawFood, type Flavour } from './food.ts';
 import { freeSpot, drawMesses, drawShells } from './mess.ts';
@@ -62,7 +62,9 @@ export function syncAdminPanel() {
   const next = STAGES.find(s => age < s.until)!;
   const nextStage = STAGES[STAGES.indexOf(next) + 1];
   $('admin-age').textContent = !hatched ? 'Age: not hatched yet'
-    : 'Age: ' + formatAge(age) + (nextStage ? ' · ' + nextStage.key + ' at ' + formatAge(next.until) : ' · fully grown');
+    : 'Age: ' + formatAge(age) + (nextStage ? ' · ' + nextStage.key + ' at ' + formatAge(next.until) : ' · fully grown')
+      + (state.asleep?.wakeAt ? ' · wakes ' + clock(state.asleep.wakeAt)
+         : !state.asleep && state.bedtimeAt !== null ? ' · bed ' + clock(state.bedtimeAt) : '');
   document.querySelectorAll<HTMLButtonElement>('[data-age], #admin-grow').forEach(b => { b.disabled = !hatched; });
   $<HTMLButtonElement>('admin-grow').disabled = !hatched || !nextStage;
 }
@@ -76,6 +78,12 @@ function setAge(minutes: number) {
   applyElapsedTime();                          // changes stage right away
   save();
   renderUI();
+}
+
+// A time of day, like 22:00 (or the date too, if it isn't today)
+function clock(t: number) {
+  const d = new Date(t), hm = d.toTimeString().slice(0, 5);
+  return d.toDateString() === new Date(Date.now()).toDateString() ? hm : d.toDateString().slice(0, 10) + ' ' + hm;
 }
 
 // A time far enough back that food left then has spoiled
@@ -101,6 +109,22 @@ function initPanel() {
   // Walk it to the left or right edge (and keep it there for a while)
   $('admin-left').onclick = () => walkToEdge(-1);
   $('admin-right').onclick = () => walkToEdge(1);
+  // Sleep: go to bed for the night right now (a baby naps), or wake up
+  // (and stay up tonight)
+  $('admin-bed').onclick = () => {
+    if (state.phase !== 'pet' || state.asleep) return;
+    applyElapsedTime();
+    fallAsleep(Date.now(), 'night');
+    save();
+    renderUI();
+  };
+  $('admin-wake').onclick = () => {
+    if (state.phase !== 'pet' || !state.asleep) return;
+    applyElapsedTime();
+    wakeUp(Date.now(), true);
+    save();
+    renderUI();
+  };
   // Sickness: make it sick now (as if from mess), or cure it
   $('admin-sick').onclick = () => {
     if (state.phase !== 'pet') return;

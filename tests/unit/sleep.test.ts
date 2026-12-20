@@ -1,119 +1,159 @@
-// Sleep: refilling, waking up, penalties, and passing out, including all of
-// it happening while the page is closed.
+// Sleep: going to bed by itself on the clock, waking in the morning, naps,
+// the light, penalties and passing out, including all of it happening while
+// the page is closed. (The tests start at 9 am unless they say otherwise.)
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { state, fallAsleep, wakeUp } from '../../src/state.ts';
+import { state, wakeUp, nearBedtime, currentMood } from '../../src/state.ts';
 import { pet } from '../../src/pet.ts';
-import { hatchedPet, advance, said } from './helpers.ts';
+import { hatchedPet, advance, said, dayTime, HOUR } from './helpers.ts';
 
 afterEach(() => { vi.useRealTimers(); });
 
-const bedtime = () => fallAsleep(Date.now(), false);
+const CHILD = 120, TEEN = 2000, ADULT = 5000;   // minutes old
+// A child a minute before its 8 pm bedtime
+const childBeforeBed = (overrides = {}) => hatchedPet(CHILD, overrides, dayTime(19, 59));
 
-describe('while asleep', () => {
-  it('refills energy, and hunger and boredom drain at half speed', () => {
-    hatchedPet(0, { energy: 50, hunger: 80, happy: 80 });
-    bedtime();
-    advance(5);
-    expect(state.energy).toBeCloseTo(50 + 4 * 5);        // baby refills 4/min
-    expect(state.hunger).toBeCloseTo(80 - 3.0 * 0.5 * 5);
-    expect(state.happy).toBeCloseTo(80 - 1.5 * 0.5 * 5);
-  });
-
-  it('refills at each stage\'s rate', () => {
-    hatchedPet(3000, { energy: 50 });
-    bedtime();
-    advance(4);
-    expect(state.energy).toBeCloseTo(50 + 2.5 * 4);      // adult refills 2.5/min
-  });
-});
-
-describe('waking up', () => {
-  it('wakes up by itself when rested, without a penalty', () => {
-    hatchedPet(0, { energy: 50, hunger: 80, happy: 80 });
-    bedtime();
-    advance(13);   // full after 12.5 min, then half a minute awake
+describe('bedtime', () => {
+  it.each([
+    ['child', 20, CHILD],
+    ['teen', 21, TEEN],
+    ['adult', 22, ADULT]
+  ])('a %s goes to bed by itself at %i:00', (_, bed, age) => {
+    hatchedPet(age);
+    advance((bed - 9) * HOUR - 1);
     expect(state.asleep).toBeNull();
-    expect(said()).toBe('Good morning!');
-    expect(state.energy).toBeCloseTo(100 - 1.6 * 0.5);
-    expect(state.happy).toBeCloseTo(80 - 1.5 * 0.5 * 12.5 - 1.5 * 0.5);
+    advance(1);
+    expect(state.asleep).toMatchObject({ since: dayTime(bed), wakeAt: dayTime(8 + 24), passedOut: false });
+    expect(said()).toBe('Time for bed. Good night!');
   });
 
-  it('is grumpy when woken early while still tired', () => {
-    hatchedPet(0, { energy: 30, hunger: 80, happy: 80 });
-    bedtime();
-    expect(wakeUp(true)).toBe(true);
-    expect(state.happy).toBeCloseTo(70);
-    expect(said()).toBe('Five more minutes...');
+  it('a baby only naps: it has no bedtime', () => {
+    hatchedPet(0, {}, dayTime(21));
+    expect(state.bedtimeAt).toBeNull();
+    advance(30);
+    expect(state.asleep).toBeNull();
   });
 
-  it('is fine when woken early with enough energy', () => {
-    hatchedPet(0, { energy: 70, hunger: 80, happy: 80 });
-    bedtime();
-    expect(wakeUp(true)).toBe(false);
-    expect(state.happy).toBeCloseTo(80);
-    expect(said()).toBe('Good morning!');
-  });
-});
-
-describe('going to bed hungry', () => {
-  it('costs happiness when it wakes up', () => {
-    hatchedPet(0, { energy: 50, hunger: 40, happy: 80 });
-    bedtime();
-    advance(13);
-    expect(said()).toBe('My tummy rumbled all night...');
-    expect(state.happy).toBeCloseTo(80 - 1.5 * 0.5 * 12.5 - 1.5 * 0.5 - 15);
-  });
-
-  it('costs nothing with enough in its tummy', () => {
-    hatchedPet(0, { energy: 50, hunger: 60, happy: 80 });
-    bedtime();
-    advance(13);
-    expect(said()).toBe('Good morning!');
-    expect(state.happy).toBeCloseTo(80 - 1.5 * 0.5 * 12.5 - 1.5 * 0.5);
-  });
-});
-
-describe('passing out', () => {
-  it('passes out when energy runs out', () => {
-    hatchedPet(0, { energy: 1.6 });
-    advance(2);    // empty after 1 min, then asleep for 1 min
-    expect(state.asleep?.passedOut).toBe(true);
-    expect(state.energy).toBeCloseTo(4);
-    expect(said()).toBe('It passed out from exhaustion!');
+  it('looks sleepy in the half hour before bedtime', () => {
+    hatchedPet(CHILD, {}, dayTime(19, 29));
+    expect(nearBedtime()).toBe(false);
+    expect(currentMood()).toBe('happy');
+    advance(2);
+    expect(nearBedtime()).toBe(true);
+    expect(currentMood()).toBe('sleepy');
   });
 
   it('finishes what it is doing first', () => {
-    hatchedPet(0, { energy: 0 });
+    childBeforeBed();
     pet.action = { kind: 'cheer', t0: 0 };
-    advance(1);
+    advance(2);
     expect(state.asleep).toBeNull();
     pet.action = null;
     advance(0.01);
-    expect(state.asleep?.passedOut).toBe(true);
+    expect(state.asleep?.wakeAt).toBe(dayTime(8 + 24));
   });
 
-  it('wakes up unhappy (-30)', () => {
-    hatchedPet(0, { energy: 0, hunger: 100, happy: 80 });
-    advance(26);   // passes out at once, full after 25 min, 1 min awake
+  it('growing into a child at night: straight to bed', () => {
+    hatchedPet(59, {}, dayTime(22));
+    advance(2);
+    expect(state.stage).toBe('child');
+    expect(state.asleep?.wakeAt).toBe(dayTime(8 + 24));
+  });
+});
+
+describe('the night', () => {
+  it('sleeps until 8 am, refilling energy; hunger and boredom drain slowly', () => {
+    childBeforeBed();
+    advance(1);
+    state.asleep!.dark = true;
+    advance(12 * HOUR - 1);
+    expect(state.asleep).not.toBeNull();
+    advance(1);
+    expect(state.asleep).toBeNull();
+    expect(said()).toBe('Good morning!');
+    expect(state.energy).toBe(100);
+    // 1 minute awake, then 12 hours asleep at 0.15 of the rate
+    expect(state.hunger).toBeCloseTo(100 - 0.55 - 0.55 * 0.15 * 12 * HOUR);
+    expect(state.happy).toBeCloseTo(100 - 0.4 - 0.4 * 0.15 * 12 * HOUR);
+    // and goes to bed again this evening
+    expect(state.bedtimeAt).toBe(dayTime(20 + 24));
+  });
+
+  it('a whole day with the page closed: awake, asleep, and up again', () => {
+    hatchedPet(ADULT);
+    advance(24 * HOUR);
+    expect(state.asleep).toBeNull();
+    expect(state.bedtimeAt).toBe(dayTime(22 + 24));
+    // up an hour since 8 am, after a full night's sleep
+    expect(state.energy).toBeCloseTo(100 - 0.07 * HOUR);
+  });
+
+  it('with the light left on, it wakes up grumpy (-15)', () => {
+    childBeforeBed({ happy: 80 });
+    advance(1);
+    advance(12 * HOUR);
+    expect(said()).toBe('The light kept me up all night...');
+    expect(state.happy).toBeCloseTo(80 - 0.4 - 0.4 * 0.15 * 12 * HOUR - 15);
+  });
+
+  it('the light can stay on for 15 minutes', () => {
+    childBeforeBed();
+    advance(1);
+    advance(15);
+    state.asleep!.dark = true;
+    advance(12 * HOUR);
+    expect(said()).toBe('Good morning!');
+  });
+
+  it('going to bed hungry costs happiness when it wakes up', () => {
+    childBeforeBed({ hunger: 40, happy: 80 });
+    advance(1);
+    state.asleep!.dark = true;
+    advance(12 * HOUR);
+    expect(said()).toBe('My tummy rumbled all night...');
+    expect(state.happy).toBeCloseTo(80 - 0.4 - 0.4 * 0.15 * 12 * HOUR - 15);
+  });
+
+  it('woken up in the night (admin), it stays up until tomorrow evening', () => {
+    childBeforeBed();
+    advance(1);
+    expect(wakeUp(Date.now(), true)).toBe(false);
+    expect(said()).toBe('Good morning!');
+    expect(state.bedtimeAt).toBe(dayTime(20 + 24));
+    advance(60);
+    expect(state.asleep).toBeNull();
+  });
+});
+
+describe('naps', () => {
+  it('naps by itself when tired, and wakes up when rested', () => {
+    hatchedPet(CHILD, { energy: 25, hunger: 30 });
+    advance(50);   // 25 down to 20 at 0.1 a minute
+    expect(state.asleep).toMatchObject({ wakeAt: null, passedOut: false });
+    expect(said()).toBe('Time for a nap...');
+    advance(80 / 1.5 + 1);   // back to full at 1.5 a minute
+    expect(state.asleep).toBeNull();
+    // a nap isn't bedtime: no tummy rumbling, however hungry
+    expect(said()).toBe('What a nice nap!');
+  });
+
+  it('napping at bedtime, it sleeps on through the night', () => {
+    hatchedPet(CHILD, { energy: 22 }, dayTime(19));
+    advance(20);
+    expect(state.asleep?.wakeAt).toBeNull();
+    advance(41);
+    expect(state.asleep?.wakeAt).toBe(dayTime(8 + 24));
+  });
+});
+
+describe('passing out (energy at 0: only through the admin tools now)', () => {
+  it('passes out, and wakes up rested but unhappy (-30)', () => {
+    hatchedPet(CHILD, { energy: 0, happy: 80 });
+    advance(0.01);
+    expect(state.asleep?.passedOut).toBe(true);
+    expect(said()).toBe('It passed out from exhaustion!');
+    advance(100 / 1.5 + 1);
     expect(state.asleep).toBeNull();
     expect(said()).toBe('Ugh... I passed out. I feel awful.');
-    expect(state.happy).toBeCloseTo(80 - 1.5 * 0.5 * 25 - 1.5 * 1 - 30);
-  });
-
-  it('passing out hungry costs both penalties (-45)', () => {
-    hatchedPet(0, { energy: 0, hunger: 30, happy: 80 });
-    advance(26);
-    expect(state.happy).toBeCloseTo(80 - 1.5 * 0.5 * 25 - 1.5 * 1 - 45);
-  });
-
-  it('passes out, sleeps and wakes up while the page is closed', () => {
-    hatchedPet(0, { energy: 5, hunger: 100, happy: 100 });
-    advance(40);
-    // awake until empty, asleep until full, then awake again
-    const awake1 = 5 / 1.6, asleep = 100 / 4, awake2 = 40 - awake1 - asleep;
-    expect(state.asleep).toBeNull();
-    expect(state.energy).toBeCloseTo(100 - 1.6 * awake2);
-    expect(state.hunger).toBeCloseTo(100 - 3 * awake1 - 1.5 * asleep - 3 * awake2);
-    expect(state.happy).toBeCloseTo(100 - 1.5 * awake1 - 0.75 * asleep - 1.5 * awake2 - 30);
+    expect(state.happy).toBeLessThan(80 - 30);
   });
 });

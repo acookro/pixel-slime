@@ -12,7 +12,7 @@ to aim for. Virtual pets stay interesting because care has visible consequences,
 ## Decided
 
 - **Petting.** Tap the slime to pet it: it squishes and giggles; too much and it gets annoyed. (Done, 2026-12-20.)
-- **Slower, Tamagotchi-like timers** (next): ours needs attention about every hour. See the timing table below.
+- **Slower, Tamagotchi-like timers.** (Done, 2026-12-20: a check-in every few hours; bedtime on the real clock with a Light switch, naps, and longer stages: teen at 1 day, adult at 3 days.)
 
 ## Liked, still to discuss
 
@@ -50,19 +50,18 @@ Suggested combined loop: care shapes the form → see what it becomes → it spl
 
 From memory of the original, not checked against a source. It varied by character and version.
 
-| | Tamagotchi (roughly) | Pixel Slime (now) |
-|---|---|---|
-| Baby | ~1 hour | 1 hour |
-| Child | until ~1 day old | until 12 h |
-| Teen | until ~3 days old | until 36 h |
-| Adult | lives days to a few weeks, depending on care | forever |
-| Hunger, adult | a heart every hour or more; hours to empty | 100 → 0 in about 67 min |
-| Sleep | once a night, on the real clock | whenever energy runs out (about 2 h awake for an adult) |
-| Poop, adult | every few hours | about once an hour |
-| Neglect | a call ignored for ~15 min counts as a care mistake | no lasting effect yet |
+| | Tamagotchi (roughly) | Pixel Slime (before) | Pixel Slime (since 2026-12-20) |
+|---|---|---|---|
+| Baby | ~1 hour | 1 hour | 1 hour |
+| Child | until ~1 day old | until 12 h | until 1 day |
+| Teen | until ~3 days old | until 36 h | until 3 days |
+| Adult | lives days to a few weeks, depending on care | forever | forever |
+| Hunger, adult | a heart every hour or more; hours to empty | 100 → 0 in about 67 min | about 5 h |
+| Sleep | once a night, on the real clock | whenever energy runs out (about 2 h awake for an adult) | by itself at night on the real clock, plus naps when tired |
+| Poop, adult | every few hours | about once an hour | about every 5 h |
+| Neglect | a call ignored for ~15 min counts as a care mistake | no lasting effect yet | no lasting effect yet |
 
-Ours is much more demanding as an adult (closer to a Tamagotchi baby all the time), and it sleeps many times a day instead of once a night.
-If we add day and night or long lifespans, we'd probably want slower adult rates and sleep tied to the clock.
+The old pace was much more demanding as an adult (closer to a Tamagotchi baby all the time), and it slept many times a day instead of once a night.
 The care-mistake idea (ignored for N minutes) would fit "care shapes the form" directly.
 
 ## Resolution: is 64×64 too small?
