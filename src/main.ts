@@ -12,6 +12,7 @@ import { playPress, playMove, playRelease, playKey, drawGame } from './play.ts';
 import { updateDim, drawDim } from './sleep.ts';
 import { drawStatus, toggleStatus } from './status.ts';
 import { drawMedicine } from './sick.ts';
+import { tryPet, canPet, onSlime } from './petting.ts';
 import { loadSettings, applyBackground, renderUI, tick, initUI } from './ui.ts';
 import { applyAdmin, initAdmin } from './admin.ts';
 import { $ } from './util.ts';
@@ -68,15 +69,29 @@ const sideOf = (e: PointerEvent) => {
   const r = canvas.getBoundingClientRect();
   return e.clientX < r.left + r.width / 2 ? -1 : 1;
 };
+// Where the pointer is, in art pixels (0-63)
+const gridAt = (e: PointerEvent) => {
+  const r = canvas.getBoundingClientRect();
+  return [Math.floor((e.clientX - r.left) / r.width * GRID), Math.floor((e.clientY - r.top) / r.height * GRID)] as const;
+};
 canvas.onpointerdown = e => {
   if (e.button !== 0) return;
   if (session.status) { toggleStatus(false); return; }   // tapping the screen closes the Status page
-  if (!playPress(sideOf(e), performance.now())) return;
+  const time = performance.now();
+  if (!playPress(sideOf(e), time)) {
+    // Not playing: tapping the slime pets it
+    tryPet(...gridAt(e), time);
+    return;
+  }
   // Keep getting this pointer's events (so letting go is noticed) even if
   // it leaves the screen
   try { canvas.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ }
 };
-canvas.onpointermove = e => { if (e.buttons & 1) playMove(sideOf(e)); };
+canvas.onpointermove = e => {
+  if (e.buttons & 1) playMove(sideOf(e));
+  // A hand over the slime when it can be petted
+  canvas.style.cursor = canPet() && onSlime(...gridAt(e)) ? 'pointer' : '';
+};
 canvas.onpointerup = canvas.onpointercancel = () => { playRelease(); };
 // Keys: Space / Up hop, Left / Right (or A / D) slide. Used keys don't
 // scroll the page or press a focused button.

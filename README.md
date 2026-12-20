@@ -16,6 +16,7 @@ Every baby is the same little blob. Grown up, it could be any of these:
 - **Play:** two mini-games, *Hop over* (tap to jump the beach balls) and *Catch* (hold left or right to catch stars and dodge pebbles).
 - **Sleep:** put it to bed when it's tired. Let it run out of energy and it passes out, and wakes up grumpy.
 - **Clean:** poop, spoiled food and the old egg shell make it unhappy, and a messy room makes it sick.
+- **Pet it:** tap the slime and it squishes happily. Not too much, though.
 - **Status:** check its hunger, happiness, energy and tidiness on the screen.
 - **Medicine** (in the Feed menu): for when it's sick, from too much mess or too many sweets.
 
@@ -60,7 +61,7 @@ src/
   slimes.ts     the shared baby and the five kinds
   pet.ts        movement, actions and drawing the slime
   egg.ts        the egg, its cracks and hatching
-  food.ts, mess.ts, sick.ts, sleep.ts, grow.ts
+  food.ts, mess.ts, sick.ts, sleep.ts, grow.ts, petting.ts
   play.ts, hop.ts, catch.ts       the mini-games
   status.ts, font.ts              the Status page and its pixel font
   ui.ts, icons.ts, admin.ts       buttons, menu, admin tools and gallery

@@ -100,6 +100,18 @@ export const SLEEP = {
 };
 export const CLEAN_HAPPY = 5;      // bonus for cleaning up an actual mess
 
+// Petting: tapping the slime. A small happiness boost, limited per hour so
+// Play stays the main source of fun. Too many taps in a row annoy it.
+export const PET = {
+  happy: 2,              // happiness per pet...
+  perHour: 5,            // ...for this many pets an hour (then it just enjoys it)
+  annoyAfter: 5,         // more taps than this within annoyMs annoy it
+  annoyMs: 5000,
+  annoyHappy: -3,        // happiness lost when it's annoyed
+  squishMs: 600,         // how long the squish-and-wobble lasts
+  reach: 1               // pixels of leeway around the body for a tap
+};
+
 // ---- Food ------------------------------------------------------------------
 export const FULL_AT = 90;           // won't eat when hunger is this full
 export const AUTO_EAT_BELOW = 60;    // eats leftover food on its own when this hungry

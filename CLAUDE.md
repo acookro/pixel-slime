@@ -33,6 +33,7 @@ src/
   catch.ts       the "catch" mini-game
   sleep.ts       Sleep button, doze / pass-out / wake animations, Z's, screen dimming
   grow.ts        growing up: the size flicker and the celebration
+  petting.ts     tapping the slime to pet it
   status.ts      the Status page (hearts per need, on the screen)
   sick.ts        sickness: germs, treats, getting worse, medicine, the skull
   font.ts        a tiny pixel font for words on the screen
@@ -80,6 +81,7 @@ src/
 - **Full** (hunger ≥ 90): the food still drops, the slime shakes its head, and the food stays as a leftover. It eats leftovers on its own when hunger < 60. Leftovers spoil after 45 min.
 - **Poop:** what it eats fills a hidden digestion meter with the hunger the food restored; every 100 makes a poop, due 20–40 min after the meal that tipped it over (`POOP_EVERY`, `POOP_MIN`). A few berries in a row usually make one poop, and a candy barely counts: about one an hour for an adult, nearly two for a baby. At most 6 messes on screen. When one is due and the slime is free, it walks to a spot with room if needed, squats and strains (sleepy face), the poop plops out right beside it, and it scoots away. Poop comes in four sizes, matching the life stage when it was made (a baby's poop stays small after it grows). Poops that came due while the page was closed appear at random spots on load. Each mess item makes happiness drop faster: +0.4 per minute per spoiled food, per poop by its size (baby 0.35, child 0.5, teen 0.55, adult 0.6), and 0.2 per egg shell.
 - **Clean:** a wave sweeps right to left and removes everything it passes.
+- **Petting** (`petting.ts`, numbers in `PET` in `config.ts`): tapping the slime (not the empty screen) pets it, when it's free (not busy, asleep or growing up); the cursor is a hand over it. It squishes down and wobbles back up with a happy face, and a heart floats up: +2 happy, for up to 5 pets an hour (after that it still squishes, but no heart and no happiness). More than 5 taps within 5 s annoy it: it shakes its head, "Hey! That tickles!", −3 happy.
 - Time keeps passing while the page is closed (stats, growing, spoiling, digestion).
 - **Status:** like the handheld originals, the needs aren't on screen all the time. The Status button (a heart) shows them on the device's screen in place of the scene: one row per need, its name in a tiny pixel font (HUNGER, HAPPY, ENERGY, TIDY; `font.ts`) and 5 small hearts, filled in halves (each half is 10). The bubble adds its age. Back, tapping the screen, or any other action closes it; it works even while the pet is busy. There are no meters outside the device.
 

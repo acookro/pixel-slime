@@ -17,6 +17,7 @@ import type { GameAction } from './play.ts';
 import { updateHop } from './hop.ts';
 import { updateCatch } from './catch.ts';
 import { updateDoze, updateWake, updateSleeping } from './sleep.ts';
+import { updatePetting, type PetAction } from './petting.ts';
 import { renderUI, setBusy, tick } from './ui.ts';
 import { clamp } from './util.ts';
 
@@ -45,7 +46,9 @@ export type Action =
   // Waking up with a stretch (grumpy: a sad face)
   | { kind: 'wake'; t0: number; grumpy: boolean }
   // Taking medicine: drops from a bottle above it, into its mouth (sick.ts)
-  | MedicineAction;
+  | MedicineAction
+  // Being petted: a squish and a happy wobble (petting.ts)
+  | PetAction;
 
 // Pooping: how squashed it gets while straining, and when the poop comes out
 export const SQUAT = { sx: 1.12, sy: 0.84 };
@@ -187,6 +190,7 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
   if (a.kind === 'doze') return updateDoze(a, time, scale);
   if (a.kind === 'wake') return updateWake(a, time);
   if (a.kind === 'medicine') return updateMedicine(a, time, dt, scale);
+  if (a.kind === 'pet') return updatePetting(a, time);
 
   if (a.kind === 'refuse') {
     // Shake its head "no"
@@ -451,6 +455,8 @@ export const LOOK: Record<StageKey, {
 
 // Where its mouth is (and the top of its head), updated each time it's drawn
 export const mouthAt = { x: 32, y: 40, top: 30 };
+// The box around its body as last drawn (for tapping it)
+export const petBox = { left: 0, right: -1, top: 0, bottom: -1 };
 
 // One span per row: the leftmost one (for shapes with bumps, which can have
 // several spans in a row)
@@ -485,6 +491,10 @@ export function drawPet(stageKey: StageKey) {
   const rows = extraRows ? [...base, ...extraRows].sort((a, b) => a[0] - b[0]) : base;
 
   drawShadow(rows);
+  petBox.top = rows[0][0];
+  petBox.bottom = bottom - 1;
+  petBox.left = Math.min(...rows.map(r => r[1]));
+  petBox.right = Math.max(...rows.map(r => r[2]));
 
   if (v.extra) v.extra(cx, rows[0][0], pet.lean, stageKey);
   fillShape(rows, col.body);

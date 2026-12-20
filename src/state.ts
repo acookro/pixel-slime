@@ -32,6 +32,7 @@ export interface State {
   germs: number;          // 0-100: builds up from mess; at 100 it gets sick
   sick: Sickness | null;  // see sick.ts
   treats: number[];       // when it ate each recent treat (too many: a tummy ache)
+  pets: number[];         // when each rewarded pet in the last hour happened
   digest: number[];       // times when each poop on its way comes out
   digestion: number;      // food eaten towards the next poop (see digest in mess.ts)
   hunger: number;
@@ -59,7 +60,8 @@ export const session = {
   wokeGrumpy: false,      // the last wake-up was a grumpy one (for its animation)
   dim: 0,                 // how dark the screen is (0 to 1), fades with sleep
   status: false,          // the Status page is showing on the screen
-  naming: false           // renaming it (from the menu)
+  naming: false,          // renaming it (from the menu)
+  strokes: [] as number[] // when it was tapped recently (too many: it gets annoyed)
 };
 
 export function say(text: string, ms = 4000) {
@@ -77,7 +79,7 @@ export function newState(): State {
     spots: randomSpots(),
     name: null,
     stage: 'baby', bornAt: null,
-    leftovers: [], poops: [], shells: [], digest: [], digestion: 0, germs: 0, sick: null, treats: [],
+    leftovers: [], poops: [], shells: [], digest: [], digestion: 0, germs: 0, sick: null, treats: [], pets: [],
     hunger: 100, happy: 100, energy: 100,
     asleep: null,
     lastSeen: Date.now()
@@ -112,6 +114,7 @@ export function initState() {
   state.germs = state.germs || 0;
   state.sick = state.sick || null;
   state.treats = state.treats || [];
+  state.pets = state.pets || [];
   // The cookie became a candy
   for (const l of state.leftovers as { food: string }[]) if (l.food === 'cookie') l.food = 'candy';
   state.name = state.name ?? null;
