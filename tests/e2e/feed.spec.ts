@@ -82,3 +82,29 @@ test.describe('leftovers', () => {
     expect(s.hunger).toBeLessThan(50);
   });
 });
+
+// How many frames from dropping a berry until it has eaten it
+async function framesToEat(game: Game) {
+  await game.setStats({ hunger: 10, happy: 50, energy: 100 });
+  await game.frames(5);
+  await feed(game, 'berry');
+  for (let i = 1; i <= 900; i++) {
+    await game.frames(1);
+    if ((await game.save()).hunger > 30) return i;
+  }
+  throw new Error('it never ate the berry');
+}
+
+test('it absorbs its food, or chomps it with the admin switch (remembered)', async ({ game, page }) => {
+  await game.hatch('bun', 'plum', 'adult');
+  // Absorbing (the default) takes a few seconds longer than three chomps
+  expect(await page.locator('#admin-chomp').isChecked()).toBe(false);
+  const absorbing = await framesToEat(game);
+  await game.frames(200);
+  await game.press('food-back');
+  await page.locator('#admin-chomp').check();
+  await game.open('?variant=bun&color=plum');
+  expect(await page.locator('#admin-chomp').isChecked(), 'the switch is remembered').toBe(true);
+  const chomping = await framesToEat(game);
+  expect(absorbing - chomping).toBeGreaterThan(100);
+});

@@ -8,7 +8,8 @@ import { VARIANTS, shapeOf, type VariantKey } from './slimes.ts';
 import { FOODS, isSpoiled, type FoodKey, FLAVOURS, foodPal, drawFood, type Flavour } from './food.ts';
 import { freeSpot, drawMesses, drawShells } from './mess.ts';
 import { getSick, SKULL, sickFx, BOTTLE, BOTTLE_PAL, MEDICINE, drawMedicine } from './sick.ts';
-import { pet, drawPet, SQUAT, poopDistance, type Pet, walkToEdge } from './pet.ts';
+import { pet, drawPet, SQUAT, poopDistance, type Pet, type FeedAction, walkToEdge } from './pet.ts';
+import { ABSORB_MS, updateAbsorb } from './absorb.ts';
 import { drawEgg, drawHatching } from './egg.ts';
 import { HEART, HEART_PAL, SPARKLE, Z } from './particles.ts';
 import { SLEEP_SHAPE, drawDim } from './sleep.ts';
@@ -46,6 +47,7 @@ export function applyAdmin() {
   document.body.classList.toggle('no-admin', !adminAvailable());
   document.body.classList.toggle('hide-admin', !settings.admin);
   $<HTMLInputElement>('admin-toggle').checked = settings.admin;
+  $<HTMLInputElement>('admin-chomp').checked = settings.chomp;
 }
 
 // ---- Admin panel -------------------------------------------------------------
@@ -150,6 +152,10 @@ function initPanel() {
     if (until !== Infinity) setAge(until - 5 * SPEED / 60);
   };
   $('logo').onclick = tapLogo;
+  $<HTMLInputElement>('admin-chomp').onchange = e => {
+    settings.chomp = (e.target as HTMLInputElement).checked;
+    saveSettings();
+  };
   $<HTMLInputElement>('admin-toggle').onchange = e => {
     settings.admin = (e.target as HTMLInputElement).checked;
     saveSettings();
@@ -397,6 +403,30 @@ function buildGallery() {
     bounced: true, bites: 0, side: 1, refuse: false, flavour: 'lemon', unwrapAt: 1000 }, 1150));
   addTile(row, 'heart', {}, () => sprite(HEART, 30, 30, HEART_PAL));
   addTile(row, 'sparkle', {}, () => sprite(SPARKLE, 31, 31));
+
+  // Eating: absorbing a berry, at four moments, for every slime at every age.
+  // The food lands to its right; the spot it ends up in is fixed here (in
+  // the game it's random).
+  row = addSection('Eating');
+  const { HOLD, PULL, DRIFT_MS } = ABSORB_MS;
+  const moments: [label: string, ms: number][] = [
+    ['lump', HOLD], ['pulling', HOLD + (PULL - HOLD) * 0.5], ['gloop', PULL + 40], ['inside', PULL + DRIFT_MS]
+  ];
+  for (const [vk, stage, label] of slimeStages) {
+    const v = shapeOf(vk, stage), scale = stageInfo(stage).scale;
+    const reach = Math.round(v.half * scale) + 3;           // where it stops, beside the food
+    const x = 32 - Math.round(reach / 2);
+    for (const [moment, ms] of moments) {
+      addTile(row, label + ' · ' + moment, { state: { variant: vk, color, stage }, pet: { x, targetX: x, mood: 'happy' } }, () => {
+        const now = performance.now();
+        const a: FeedAction = { kind: 'feed', stage: 'eat', t0: now - ms, food: 'berry', fx: x + reach, fy: 0, vy: 0,
+          bounced: true, bites: 0, side: -1, refuse: false, unwrapAt: null, startX: x, spot: { u: 0.25, v: 0.3 } };
+        pet.action = a;
+        updateAbsorb(a, now, v, scale);   // its pose at that moment
+        drawPet(stage);
+      });
+    }
+  }
 
   // Room messiness: from spotless to filthy, with the slime's reaction
   row = addSection('Messiness (Tidy meter)');

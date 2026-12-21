@@ -17,16 +17,19 @@ import { $, formatAge } from './util.ts';
 // ---- Settings (kept separate from the pet, so a new egg keeps them) --------
 const SETTINGS_KEY = 'pixel-slime-settings';
 // admin: show the admin controls (or the player's view). unlocked: the
-// admin tools are available at all (always, in development).
-export interface Settings { bg: string; admin: boolean; unlocked: boolean }
+// admin tools are available at all (always, in development). chomp: eat by
+// chomping, the old way, instead of absorbing (an admin switch, while it's
+// being decided).
+export interface Settings { bg: string; admin: boolean; unlocked: boolean; chomp: boolean }
 export let settings: Settings;
 
 export function loadSettings() {
   let loaded: Settings | null = null;
   try { loaded = JSON.parse(localStorage.getItem(SETTINGS_KEY)!); } catch {}
-  settings = loaded || { bg: 'classic', admin: true, unlocked: false };
+  settings = loaded || { bg: 'classic', admin: true, unlocked: false, chomp: false };
   if (settings.admin === undefined) settings.admin = true;
   if (settings.unlocked === undefined) settings.unlocked = false;
+  if (settings.chomp === undefined) settings.chomp = false;
 }
 export const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 

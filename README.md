@@ -12,7 +12,7 @@ Every baby is the same little blob. Grown up, it could be any of these:
 
 ## How to play
 
-- **Feed:** berries fill it up; candy cheers it up (in moderation).
+- **Feed:** berries fill it up; candy cheers it up (in moderation). It's a slime, so it doesn't chew: it oozes over the food and absorbs it whole (though it still opens its mouth, out of habit).
 - **Play:** two mini-games, *Hop over* (tap to jump the beach balls) and *Catch* (hold left or right to catch stars and dodge pebbles).
 - **Sleep:** it goes to bed by itself in the evening and wakes up at 8 in the morning (and naps if playing wears it out). Turn the **Light** off when you go to bed, and it sleeps better.
 - **Clean:** poop, spoiled food and the old egg shell make it unhappy, and a messy room makes it sick.

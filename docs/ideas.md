@@ -23,6 +23,7 @@ to aim for. Virtual pets stay interesting because care has visible consequences,
   Open question: how it works. It needs the slime to end or split at some point so there's a "next one" (see Legacy).
   The asset gallery already draws every form, so most of the drawing work exists.
 - **Things visible inside the slime.** Food (or things it swallowed) floating inside its see-through body while it digests.
+  - Tried (2026-12-20): food kept inside while it digests felt creepy and cluttered, so it only shows briefly as it's absorbed and dissolves in a couple of seconds (`absorb.ts`). Absorbing is now the default way it eats; chomping is behind an admin switch until the choice is final. Speckles as a sign of a food-colour streak were rejected (they look like pocks); the colour-change idea (N same-colour meals in a row) is on hold until there's a better way to show progress.
   Open question: does 64×64 leave enough room? (See Resolution.)
 
 ## Other ideas

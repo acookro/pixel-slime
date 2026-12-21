@@ -17,9 +17,12 @@ import type { GameAction } from './play.ts';
 import { updateHop } from './hop.ts';
 import { updateCatch } from './catch.ts';
 import { updateDoze, updateWake, updateSleeping } from './sleep.ts';
+import { absorbs, updateAbsorb, drawAbsorbed, absorbRows } from './absorb.ts';
 import { updatePetting, type PetAction } from './petting.ts';
 import { renderUI, setBusy, tick } from './ui.ts';
 import { clamp } from './util.ts';
+
+export type FeedAction = Extract<Action, { kind: 'feed' }>;
 
 // What the pet is busy doing
 export type Action =
@@ -29,7 +32,10 @@ export type Action =
   | { kind: 'feed'; stage: 'drop' | 'walk' | 'eat'; t0: number; food: FoodKey;
       fx: number; fy: number; vy: number;   // food position and fall speed
       bounced: boolean; bites: number; side: number; refuse: boolean;
-      flavour?: Flavour; unwrapAt: number | null }
+      flavour?: Flavour; unwrapAt: number | null;
+      // absorbing it (absorb.ts): where it started, and
+      // where the food floats inside (as fractions of its width / height)
+      startX?: number; spot?: { u: number; v: number } }
   // Shakes its head "no" (too full)
   | { kind: 'refuse'; t0: number }
   // A wave sweeps the screen
@@ -322,6 +328,9 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
     return false;
   }
 
+  // Absorbing it whole (absorb.ts), or the old chomping (an admin switch)
+  if (absorbs()) return updateAbsorb(a, time, v, scale) || finishEating(a, time, v, scale);
+
   // Eating: three chomps, squashing down and lunging toward the food each time
   const CHOMP = 420, BITES = 3;
   const k = Math.floor(t / CHOMP), c = (t % CHOMP) / CHOMP;
@@ -338,7 +347,11 @@ function updateAction(a: Action, time: number, dt: number, v: Variant, scale: nu
     pet.lean = -a.side * (1 + 2 * squeeze) * scale;
     return true;
   }
-  // Finished: apply the food's effects and celebrate
+  return finishEating(a, time, v, scale);
+}
+
+// Finished eating: apply the food's effects and celebrate
+function finishEating(a: FeedAction, time: number, v: Variant, scale: number) {
   const f = FOODS[a.food];
   state.happy = clamp(state.happy + f.happy);
   const before = state.hunger;
@@ -488,7 +501,10 @@ export function drawPet(stageKey: StageKey) {
   const lobed = lobes && lobeRows(Math.round(lobes.w * pet.sx), Math.max(2, Math.round(lobes.cap * pet.sy)),
                                    cx, top, headY + Math.round(5 * scale * pet.sy), offset);
   const extraRows = bumps ? bumpRows(bumps, cx, half, h, pet.sy / pet.sx, pet.lean, bottom) : lobed ? lobed.rows : null;
-  const rows = extraRows ? [...base, ...extraRows].sort((a, b) => a[0] - b[0]) : base;
+  let rows = extraRows ? [...base, ...extraRows].sort((a, b) => a[0] - b[0]) : base;
+  // Absorbing food: its skin reaches out over the food in a lump
+  const absorbing = absorbs() && pet.action?.kind === 'feed' && pet.action.stage === 'eat' ? pet.action : null;
+  if (absorbing) rows = absorbRows(absorbing, performance.now(), rows);
 
   drawShadow(rows);
   petBox.top = rows[0][0];
@@ -505,6 +521,8 @@ export function drawPet(stageKey: StageKey) {
              look.sideShade ? base[Math.round(base.length * 0.45)][0] : null, look.dither);
   // Lobes: the line between them, from where they meet down to the head
   if (lobed) for (let y = lobed.lineTop; y <= headY; y++) px(cx + offset(y), y, C.dark);
+  // Food being absorbed, seen through the jelly (behind the shine and face)
+  if (absorbing) drawAbsorbed(absorbing, performance.now(), rows, cx, half, h, bottom);
 
   // Shine: a short streak just inside the upper-left edge that follows the
   // curve of the body and curls along the top, plus (on an adult) a glint

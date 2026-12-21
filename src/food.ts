@@ -5,6 +5,7 @@ import { ctx, px, sprite, groundShadow, type Sprite } from './draw.ts';
 import { state, minutesSince, type Leftover } from './state.ts';
 import { drawStink } from './mess.ts';
 import type { Action } from './pet.ts';
+import { onGround } from './absorb.ts';
 
 // Healthy food fills more and cheers a little; treats fill less and cheer
 // more (and too many give it a tummy ache, see sick.ts). Play (+20 happy)
@@ -99,7 +100,7 @@ export function drawLeftovers(time: number) {
 // The food being fed right now: falling (a candy still wrapped), then
 // shrinking with each bite. A candy's wrapper pops off when it lands.
 export function drawFood(a: Action | null, time: number) {
-  if (!a || a.kind !== 'feed') return;
+  if (!a || a.kind !== 'feed' || !onGround(a)) return;
   const f = FOODS[a.food];
   const pal = foodPal(a.food, a.flavour);
   if (f.wrapped && a.unwrapAt === null) {
